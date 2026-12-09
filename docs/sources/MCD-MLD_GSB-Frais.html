@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>MCD / MLD – GSB Frais – LEALI Clothilde</title>
+<style>
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, sans-serif; color: #1d2433; font-size: 10.5px; }
+.page { width: 297mm; height: 210mm; padding: 12mm 13mm 9mm; page-break-after: always; position: relative; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #22507f; padding-bottom: 5px; margin-bottom: 10px; }
+header h1 { margin: 0; font-size: 22px; color: #22507f; font-weight: 700; letter-spacing: -.01em; }
+header .sous { color: #5b6577; font-size: 12px; margin-top: 2px; }
+header .droite { text-align: right; font-size: 12.5px; line-height: 1.45; }
+header .droite strong { font-size: 13.5px; }
+.version { display: inline-block; background: #eaf1fb; color: #22507f; font-weight: 600; border-radius: 4px; padding: 1px 7px; font-size: 10.5px; margin-top: 2px; }
+h2 { font-size: 13.5px; color: #22507f; margin: 8px 0 5px; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+th { background: #22507f; color: #fff; text-align: left; padding: 3.5px 6px; font-weight: 600; font-size: 10.5px; }
+td { border: 1px solid #c9d3e0; padding: 3.5px 6px; vertical-align: top; line-height: 1.35; }
+tr:nth-child(even) td { background: #f5f8fc; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+ul { margin: 0; padding-left: 15px; }
+li { margin-bottom: 3.5px; line-height: 1.38; }
+code { font-family: "DejaVu Sans Mono", monospace; background: #eef1f5; padding: 0 3px; border-radius: 2px; font-size: 9.5px; }
+.nouveau { background: #fff1dc; color: #8f5400; font-weight: 700; font-size: 9px; padding: 0 4px; border-radius: 3px; margin-left: 3px; }
+u { text-underline-offset: 2px; }
+.rel { font-family: Inter, sans-serif; line-height: 1.6; }
+.rel b { color: #22507f; }
+.petit { font-size: 9.5px; color: #5b6577; }
+.typ td:nth-child(2) { font-family: "DejaVu Sans Mono", monospace; font-size: 9.3px; white-space: nowrap; }
+svg text { font-family: Inter, sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 : MCD ============================== -->
+<section class="page">
+<header>
+  <div>
+    <h1>Modèle Conceptuel de Données – GSB Frais</h1>
+    <div class="sous">Application web de gestion des frais des visiteurs médicaux · méthode MERISE</div>
+  </div>
+  <div class="droite">
+    <strong>LEALI Clothilde</strong><br>BTS SIO SLAM – Épreuve E6<br>
+    <span class="version">Version 2 · décembre 2026 · ajout du profil Administrateur</span>
+  </div>
+</header>
+
+<svg viewBox="0 0 1200 680" width="100%" style="display:block; height: 158mm">
+  <defs>
+    <style>
+      .h { fill: #22507f; }
+      .b { fill: #fff; stroke: #22507f; stroke-width: 1.6; }
+      .ht { fill: #fff; font-weight: 700; font-size: 14px; text-anchor: middle; }
+      .a { font-size: 13px; fill: #1d2433; }
+      .id { font-size: 13px; font-weight: 700; text-decoration: underline; fill: #1d2433; }
+      .note { font-size: 10.5px; font-style: italic; fill: #6b7383; }
+      .l { stroke: #2b2f36; stroke-width: 1.4; fill: none; }
+      .as { fill: #eaf1fb; stroke: #22507f; stroke-width: 1.6; }
+      .at { font-size: 12.5px; font-weight: 700; fill: #22507f; text-anchor: middle; }
+      .c { font-size: 13px; font-weight: 700; fill: #b42318; }
+      .tri { fill: #fff; stroke: #22507f; stroke-width: 1.6; }
+      .nv { fill: #fff1dc; stroke: #e39b16; stroke-width: 1.6; }
+    </style>
+  </defs>
+
+  <!-- ---------- UTILISATEUR ---------- -->
+  <rect class="b" x="30" y="10" width="230" height="212" rx="3"/>
+  <rect class="h" x="30" y="10" width="230" height="28" rx="3"/>
+  <text class="ht" x="145" y="29">UTILISATEUR</text>
+  <text class="id" x="44" y="57">idUtilisateur</text>
+  <text class="a" x="44" y="76">nom</text>
+  <text class="a" x="44" y="95">prenom</text>
+  <text class="a" x="44" y="114">login</text><text class="note" x="248" y="114" text-anchor="end">&lt;U&gt; unique</text>
+  <text class="a" x="44" y="133">mdp (hash)</text>
+  <text class="a" x="44" y="152">adresse</text>
+  <text class="a" x="44" y="171">cp</text>
+  <text class="a" x="44" y="190">ville</text>
+  <text class="a" x="44" y="209">dateEmbauche</text>
+
+  <!-- Spécialisation XT -->
+  <line class="l" x1="145" y1="222" x2="145" y2="234"/>
+  <polygon class="tri" points="145,234 123,262 167,262"/>
+  <text x="145" y="257" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:#22507f">XT</text>
+  <line class="l" x1="145" y1="262" x2="145" y2="292"/>
+  <path class="l" d="M123,262 L12,262 L12,497 L40,497"/>
+
+  <!-- ---------- VISITEUR ---------- -->
+  <rect class="b" x="40" y="292" width="210" height="52" rx="3"/>
+  <rect class="h" x="40" y="292" width="210" height="28" rx="3"/>
+  <text class="ht" x="145" y="311">VISITEUR</text>
+  <text class="note" x="145" y="337" text-anchor="middle">(hérite de UTILISATEUR)</text>
+
+  <!-- ---------- COMPTABLE ---------- -->
+  <rect class="b" x="40" y="471" width="210" height="52" rx="3"/>
+  <rect class="h" x="40" y="471" width="210" height="28" rx="3"/>
+  <text class="ht" x="145" y="490">COMPTABLE</text>
+  <text class="note" x="145" y="516" text-anchor="middle">(hérite de UTILISATEUR)</text>
+
+  <!-- Spécialisation simple COMPTABLE -> ADMINISTRATEUR (nouveau) -->
+  <line class="l" x1="145" y1="523" x2="145" y2="537"/>
+  <polygon class="tri" points="145,537 125,562 165,562"/>
+  <line class="l" x1="145" y1="562" x2="145" y2="590"/>
+
+  <!-- ---------- ADMINISTRATEUR (nouveau) ---------- -->
+  <rect class="nv" x="40" y="590" width="210" height="62" rx="3"/>
+  <rect x="40" y="590" width="210" height="28" rx="3" fill="#b86e00"/>
+  <text class="ht" x="145" y="609">ADMINISTRATEUR</text>
+  <text class="note" x="145" y="634" text-anchor="middle" style="fill:#8f5400">(hérite de COMPTABLE)</text>
+  <text class="note" x="145" y="647" text-anchor="middle" style="fill:#8f5400">gère les comptes utilisateurs</text>
+  <text x="262" y="606" style="font-size:10px;font-weight:700;fill:#8f5400">NOUVEAU</text>
+
+  <!-- ---------- ETAT ---------- -->
+  <rect class="b" x="530" y="10" width="210" height="77" rx="3"/>
+  <rect class="h" x="530" y="10" width="210" height="28" rx="3"/>
+  <text class="ht" x="635" y="29">ETAT</text>
+  <text class="id" x="544" y="57">idEtat</text>
+  <text class="a" x="544" y="76">libelle</text>
+
+  <!-- ÊTRE DANS -->
+  <line class="l" x1="635" y1="87" x2="635" y2="140"/>
+  <ellipse class="as" cx="635" cy="160" rx="70" ry="20"/>
+  <text class="at" x="635" y="164.5">ÊTRE DANS</text>
+  <line class="l" x1="635" y1="180" x2="635" y2="280"/>
+  <text class="c" x="648" y="112">0,n</text>
+  <text class="c" x="648" y="266">1,1</text>
+
+  <!-- ---------- FICHE_FRAIS ---------- -->
+  <rect class="b" x="520" y="280" width="250" height="116" rx="3"/>
+  <rect class="h" x="520" y="280" width="250" height="28" rx="3"/>
+  <text class="ht" x="645" y="299">FICHE_FRAIS</text>
+  <text class="id" x="534" y="327">mois (AAAAMM)</text><text class="note" x="760" y="327" text-anchor="end">(identifiant relatif)</text>
+  <text class="a" x="534" y="346">nbJustificatifs</text>
+  <text class="a" x="534" y="365">montantValide</text>
+  <text class="a" x="534" y="384">dateModif</text>
+
+  <!-- ÉTABLIR -->
+  <line class="l" x1="250" y1="318" x2="332" y2="318"/>
+  <ellipse class="as" cx="390" cy="318" rx="58" ry="20"/>
+  <text class="at" x="390" y="322.5">ÉTABLIR</text>
+  <line class="l" x1="448" y1="318" x2="520" y2="318"/>
+  <text class="c" x="262" y="308">0,n</text>
+  <text class="c" x="458" y="308">1,1 (R)</text>
+
+  <!-- VALIDER -->
+  <line class="l" x1="250" y1="497" x2="332" y2="497"/>
+  <ellipse class="as" cx="390" cy="497" rx="58" ry="20"/>
+  <text class="at" x="390" y="501.5">VALIDER</text>
+  <path class="l" d="M448,497 L482,497 L482,370 L520,370"/>
+  <text class="c" x="262" y="487">0,n</text>
+  <text class="c" x="489" y="362">0,1</text>
+
+  <!-- CONTENIR -->
+  <line class="l" x1="770" y1="318" x2="794" y2="318"/>
+  <ellipse class="as" cx="856" cy="318" rx="62" ry="27"/>
+  <text class="at" x="856" y="313">CONTENIR</text>
+  <line x1="806" y1="320" x2="906" y2="320" stroke="#22507f" stroke-width="1"/>
+  <text x="856" y="336" text-anchor="middle" style="font-size:12px;fill:#1d2433">quantite</text>
+  <line class="l" x1="918" y1="318" x2="955" y2="318"/>
+  <text class="c" x="773" y="308">1,n</text>
+  <text class="c" x="925" y="308">0,n</text>
+
+  <!-- ---------- FRAIS_FORFAIT ---------- -->
+  <rect class="b" x="955" y="280" width="220" height="96" rx="3"/>
+  <rect class="h" x="955" y="280" width="220" height="28" rx="3"/>
+  <text class="ht" x="1065" y="299">FRAIS_FORFAIT</text>
+  <text class="id" x="969" y="327">idFraisForfait</text>
+  <text class="a" x="969" y="346">libelle</text>
+  <text class="a" x="969" y="365">montantUnitaire</text>
+
+  <!-- COMPORTER -->
+  <line class="l" x1="645" y1="396" x2="645" y2="446"/>
+  <ellipse class="as" cx="645" cy="466" rx="70" ry="20"/>
+  <text class="at" x="645" y="470.5">COMPORTER</text>
+  <line class="l" x1="645" y1="486" x2="645" y2="536"/>
+  <text class="c" x="658" y="420">0,n</text>
+  <text class="c" x="658" y="526">1,1</text>
+
+  <!-- ---------- LIGNE_HORS_FORFAIT ---------- -->
+  <rect class="b" x="520" y="536" width="250" height="136" rx="3"/>
+  <rect class="h" x="520" y="536" width="250" height="28" rx="3"/>
+  <text class="ht" x="645" y="555">LIGNE_HORS_FORFAIT</text>
+  <text class="id" x="534" y="583">idLigneHF</text>
+  <text class="a" x="534" y="602">dateEngagement</text>
+  <text class="a" x="534" y="621">libelle (100 car.)</text>
+  <text class="a" x="534" y="640">montant</text>
+  <text class="a" x="534" y="659">refuse (booléen)</text>
+
+  <!-- ---------- Légende ---------- -->
+  <rect x="860" y="452" width="315" height="220" rx="5" fill="#f7f8fa" stroke="#c9ced8"/>
+  <text x="876" y="476" style="font-size:12.5px;font-weight:700;fill:#22507f">Légende</text>
+  <g style="font-size:11px;fill:#2b3240">
+    <text x="876" y="498">identifiant souligné = identifiant de l'entité</text>
+    <text x="876" y="517">(R) = identification relative : une fiche est</text>
+    <text x="890" y="532">identifiée par le visiteur + le mois</text>
+    <text x="876" y="551">XT = spécialisation exclusive et totale</text>
+    <text x="890" y="566">(un utilisateur a un seul profil)</text>
+    <text x="876" y="585">triangle sans lettre = spécialisation simple</text>
+    <text x="890" y="600">(un comptable peut être administrateur)</text>
+    <text x="876" y="619">&lt;U&gt; = contrainte d'unicité</text>
+    <text x="876" y="638">Cardinalités lues côté entité : min,max</text>
+    <text x="876" y="657" style="fill:#8f5400;font-weight:600">En orange : ajout de la version 2</text>
+  </g>
+</svg>
+</section>
+
+<!-- ============================== PAGE 2 : DICTIONNAIRE ============================== -->
+<section class="page">
+<header>
+  <div>
+    <h1>Dictionnaire de données et règles de gestion</h1>
+    <div class="sous">Justification des entités, associations, cardinalités et contraintes</div>
+  </div>
+  <div class="droite"><strong>LEALI Clothilde</strong><br>Contexte GSB – Application Frais</div>
+</header>
+
+<div class="cols">
+<div>
+  <h2>Entités</h2>
+  <table>
+    <tr><th style="width:27%">Entité</th><th style="width:20%">Identifiant</th><th>Rôle</th></tr>
+    <tr><td>UTILISATEUR</td><td>idUtilisateur</td><td>Salarié GSB qui se connecte (login unique, mot de passe haché).</td></tr>
+    <tr><td>VISITEUR</td><td>hérité</td><td>Sous-type : visiteurs, délégués régionaux, responsables de secteur. Saisit ses fiches.</td></tr>
+    <tr><td>COMPTABLE</td><td>hérité</td><td>Sous-type : agent du service comptable. Valide et suit le paiement.</td></tr>
+    <tr><td>ADMINISTRATEUR<span class="nouveau">V2</span></td><td>hérité</td><td>Sous-type de COMPTABLE : a tous ses droits et, en plus, crée les comptes utilisateurs et choisit leur profil.</td></tr>
+    <tr><td>FICHE_FRAIS</td><td>visiteur + mois (R)</td><td>Fiche mensuelle d'un visiteur. Entité dépendante : n'existe pas sans son visiteur.</td></tr>
+    <tr><td>ETAT</td><td>idEtat</td><td>CR, CL, VA, RB et leur libellé.</td></tr>
+    <tr><td>FRAIS_FORFAIT</td><td>idFraisForfait</td><td>ETP, NUI, REP, KM et leur montant unitaire (stocké, pas codé en dur).</td></tr>
+    <tr><td>LIGNE_HORS_FORFAIT</td><td>idLigneHF</td><td>Dépense hors forfait : date, libellé, montant, statut refusé.</td></tr>
+  </table>
+
+  <h2>Associations et cardinalités</h2>
+  <table>
+    <tr><th style="width:22%">Association</th><th>Lecture des cardinalités</th></tr>
+    <tr><td>ÉTABLIR</td><td>Un visiteur établit 0 à n fiches · une fiche est établie par 1 et 1 seul visiteur (identification relative).</td></tr>
+    <tr><td>ÊTRE DANS</td><td>Une fiche est dans 1 et 1 seul état · un état concerne 0 à n fiches.</td></tr>
+    <tr><td>CONTENIR<br><i>(quantite)</i></td><td>Une fiche contient 1 à n frais forfaitisés (les 4 lignes sont créées à 0, RG7) · un forfait figure sur 0 à n fiches. <b>quantite</b> dépend du couple fiche + forfait : c'est une association porteuse.</td></tr>
+    <tr><td>COMPORTER</td><td>Une fiche comporte 0 à n lignes hors forfait · une ligne appartient à 1 et 1 seule fiche.</td></tr>
+    <tr><td>VALIDER</td><td>Un comptable (donc aussi un administrateur) valide 0 à n fiches · une fiche est validée par 0 ou 1 comptable (0 tant qu'elle n'est pas à l'état VA).</td></tr>
+  </table>
+</div>
+
+<div>
+  <h2>Contraintes</h2>
+  <ul>
+    <li><b>Spécialisation XT</b> (exclusion + totalité) : un utilisateur est soit visiteur, soit comptable, jamais les deux ni aucun (« un utilisateur n'a qu'un seul profil »).</li>
+    <li><b>Spécialisation simple</b> <span class="nouveau">V2</span> : un comptable peut être administrateur. Un administrateur reste un comptable : il peut valider une fiche et apparaît alors dans VALIDER.</li>
+    <li><b>Unicité</b> : <code>login</code> unique ; une seule fiche par visiteur et par mois (garantie par l'identifiant relatif).</li>
+    <li><b>Cycle de vie</b> : l'état avance toujours dans l'ordre CR → CL → VA → RB, sans retour arrière ; chaque changement met à jour <code>dateModif</code> (RG11).</li>
+    <li><b>Contrainte d'inclusion</b> : une fiche ne peut être liée à VALIDER que si son état est VA ou RB.</li>
+    <li><b>Hors forfait</b> : <code>dateEngagement</code> valide et de moins d'un an (RG2) ; libellé de 100 caractères max (RG1) ; un frais refusé n'est pas supprimé, <code>refuse</code> passe à vrai (RG4).</li>
+    <li><b>Report</b> (RG5) : une ligne dont la facture arrive après le 10 est rattachée à la fiche du mois suivant (créée si besoin) ; aucune association supplémentaire n'est nécessaire.</li>
+    <li><code>quantite</code> ≥ 0 ; <code>montant</code> &gt; 0 ; montants en euros à 2 décimales.</li>
+  </ul>
+
+  <h2>Choix de modélisation</h2>
+  <ul>
+    <li><b>montantValide</b> est calculé (RG12) mais conservé : il fige le montant au moment de la validation, même si les montants forfaitaires changent ensuite.</li>
+    <li><b>ETAT</b> et <b>FRAIS_FORFAIT</b> sont des entités plutôt que des listes figées : ajouter un état ou modifier un tarif ne demande aucune modification du code.</li>
+    <li>La spécialisation permet de relier VALIDER au seul profil Comptable et ÉTABLIR au seul profil Visiteur.</li>
+    <li><b>ADMINISTRATEUR sous COMPTABLE</b> <span class="nouveau">V2</span> plutôt qu'un 3ᵉ sous-type de UTILISATEUR : l'admin a besoin de toutes les fonctions du comptable. En faire un comptable évite de relier VALIDER à deux entités et garde l'exclusion XT intacte.</li>
+    <li>VALIDER apporte la traçabilité de la validation (quel comptable), absente de la base GSB d'origine.</li>
+    <li>La création d'un compte par l'administrateur n'est <b>pas</b> mémorisée (pas d'association « CRÉER ») : le cahier des charges ne demande pas cet historique.</li>
+  </ul>
+</div>
+</div>
+</section>
+
+<!-- ============================== PAGE 3 : MLD ============================== -->
+<section class="page">
+<header>
+  <div>
+    <h1>Modèle Logique de Données – GSB Frais</h1>
+    <div class="sous">Schéma relationnel déduit du MCD · base MySQL <code style="font-size:11px">gsb_frais</code> (script <code style="font-size:11px">web/sql/01_structure.sql</code>)</div>
+  </div>
+  <div class="droite"><strong>LEALI Clothilde</strong><br>BTS SIO SLAM – Épreuve E6</div>
+</header>
+
+<div class="cols" style="grid-template-columns: 1.08fr 1fr">
+<div>
+  <h2>Schéma relationnel</h2>
+  <p class="rel" style="margin:0 0 4px">
+    <b>etat</b> (<u>id</u>, libelle)<br>
+    <b>fraisforfait</b> (<u>id</u>, libelle, montant)<br>
+    <b>utilisateur</b> (<u>id</u>, nom, prenom, login, mdp, adresse, cp, ville, dateEmbauche, role)<br>
+    <b>fichefrais</b> (<u>#idVisiteur, mois</u>, nbJustificatifs, montantValide, dateModif, #idEtat, #idComptable)<br>
+    <b>lignefraisforfait</b> (<u>#idVisiteur, #mois, #idFraisForfait</u>, quantite)<br>
+    <b>lignefraishorsforfait</b> (<u>id</u>, #idVisiteur, #mois, libelle, date, montant, refuse)
+  </p>
+  <p class="petit" style="margin:0 0 6px">souligné = clé primaire · # = clé étrangère</p>
+
+  <h2>Clés étrangères</h2>
+  <table>
+    <tr><th>Table . colonne(s)</th><th>Référence</th><th>Vient de</th></tr>
+    <tr><td>fichefrais.idVisiteur</td><td>utilisateur(id)</td><td>ÉTABLIR (identification relative : fait partie de la clé)</td></tr>
+    <tr><td>fichefrais.idEtat</td><td>etat(id)</td><td>ÊTRE DANS (1,1)</td></tr>
+    <tr><td>fichefrais.idComptable</td><td>utilisateur(id), <b>NULL autorisé</b></td><td>VALIDER (0,1)</td></tr>
+    <tr><td>lignefraisforfait.(idVisiteur, mois)</td><td>fichefrais</td><td>CONTENIR</td></tr>
+    <tr><td>lignefraisforfait.idFraisForfait</td><td>fraisforfait(id)</td><td>CONTENIR</td></tr>
+    <tr><td>lignefraishorsforfait.(idVisiteur, mois)</td><td>fichefrais</td><td>COMPORTER (1,1)</td></tr>
+  </table>
+
+  <h2>Règles de passage appliquées</h2>
+  <ul>
+    <li><b>Entité → table</b>, identifiant → clé primaire.</li>
+    <li><b>Association (1,1)–(0,n)</b> → clé étrangère du côté (1,1) : ÊTRE DANS, COMPORTER. Avec <b>(0,1)</b>, la clé étrangère accepte NULL : VALIDER.</li>
+    <li><b>Identification relative</b> (R) → la clé étrangère entre dans la clé primaire : <code>(idVisiteur, mois)</code>, ce qui garantit une seule fiche par visiteur et par mois.</li>
+    <li><b>Association porteuse (n,n)</b> → table dont la clé est formée des deux clés reliées : CONTENIR devient <code>lignefraisforfait</code>, qui porte <code>quantite</code>.</li>
+    <li><b>Spécialisations → une seule table</b> <code>utilisateur</code> + colonne <code>role</code> <code>ENUM('visiteur','comptable','admin')</code>. Les sous-types n'ont aucun attribut propre : des tables séparées seraient vides. Une seule table permet aussi la connexion en une seule requête. Une seule valeur de <code>role</code> par ligne traduit l'exclusion XT ; la valeur <code>admin</code> traduit la spécialisation de COMPTABLE.</li>
+  </ul>
+</div>
+
+<div>
+  <h2>Types et contraintes (MySQL)</h2>
+  <table class="typ">
+    <tr><th>Colonne</th><th>Type</th><th>Remarque</th></tr>
+    <tr><td>utilisateur.id</td><td>CHAR(4)</td><td>matricule GSB (ex. a131)</td></tr>
+    <tr><td>utilisateur.login</td><td>VARCHAR(20)</td><td><b>UNIQUE</b></td></tr>
+    <tr><td>utilisateur.mdp</td><td>VARCHAR(255)</td><td>hachage bcrypt (60 car.), jamais en clair</td></tr>
+    <tr><td>utilisateur.role</td><td>ENUM(…)</td><td>visiteur, comptable, admin</td></tr>
+    <tr><td>fichefrais.mois</td><td>CHAR(6)</td><td>AAAAMM</td></tr>
+    <tr><td>fichefrais.montantValide</td><td>DECIMAL(10,2)</td><td>NULL avant la validation</td></tr>
+    <tr><td>fichefrais.dateModif</td><td>DATE</td><td>RG11</td></tr>
+    <tr><td>fichefrais.idEtat</td><td>CHAR(2)</td><td>défaut 'CR'</td></tr>
+    <tr><td>fraisforfait.montant</td><td>DECIMAL(5,2)</td><td>ETP 110,00 · NUI 80,00 · REP 25,00 · KM 0,62</td></tr>
+    <tr><td>lignefraisforfait.quantite</td><td>INT</td><td>défaut 0</td></tr>
+    <tr><td>lignefraishorsforfait.id</td><td>INT</td><td>AUTO_INCREMENT</td></tr>
+    <tr><td>lignefraishorsforfait.libelle</td><td>VARCHAR(100)</td><td>RG1</td></tr>
+    <tr><td>lignefraishorsforfait.date</td><td>DATE</td><td>= dateEngagement du MCD</td></tr>
+    <tr><td>lignefraishorsforfait.montant</td><td>DECIMAL(10,2)</td><td></td></tr>
+    <tr><td>lignefraishorsforfait.refuse</td><td>BOOLEAN</td><td>défaut FALSE (RG4)</td></tr>
+  </table>
+  <p class="petit" style="margin:2px 0 6px">Moteur InnoDB (clés étrangères, transactions), encodage utf8mb4. Noms de tables en minuscules (même comportement sous Windows, macOS et Linux). La colonne <code>date</code> garde le nom de la base GSB d'origine.</p>
+
+  <h2>Contraintes assurées par l'application</h2>
+  <p class="petit" style="margin:0 0 4px">Une clé étrangère vérifie qu'un utilisateur existe, pas quel est son profil. Ces règles sont donc contrôlées dans le code PHP :</p>
+  <ul>
+    <li><code>fichefrais.idVisiteur</code> désigne un <b>visiteur</b> : pris dans la session (saisie) ou dans la liste blanche des visiteurs (comptable).</li>
+    <li><code>idComptable</code> désigne un <b>comptable ou un administrateur</b> : c'est l'utilisateur connecté, seuls ces rôles ont accès à la validation.</li>
+    <li><b>Cycle de vie</b> : chaque changement d'état teste l'état de départ (<code>WHERE idEtat = 'CL'</code>…), donc pas de retour arrière.</li>
+    <li>RG2 (date de moins d'un an), <code>quantite</code> ≥ 0, <code>montant</code> &gt; 0 : contrôles de saisie avant l'enregistrement.</li>
+  </ul>
+</div>
+</div>
+</section>
+
+</body>
+</html>

@@ -388,7 +388,7 @@ Préparation : base neuve, puis `php scripts/cloturer.php 202611` (UC6).
 
 **Fichiers** : `sql/03_role_admin.sql` (migration), `01_structure.sql` (ENUM), `c_gererUtilisateurs.php`, `v_gererUtilisateurs.php`, `scripts/creerAdmin.php`, fonctions ajoutées dans `m_utilisateur.php`, `auth.php` et `fonctions.php`, routes dans `index.php`.
 
-C'est la suite logique du TP12 : l'inscription n'est pas publique, seul un administrateur crée les comptes et choisit leur rôle. Ce rôle est un **ajout au cahier des charges**, qui ne prévoyait que visiteurs et comptables : le MCD (spécialisation de UTILISATEUR) et le MLD (`role`) sont à mettre à jour en conséquence.
+C'est la suite logique du TP12 : l'inscription n'est pas publique, seul un administrateur crée les comptes et choisit leur rôle. Ce rôle est un **ajout au cahier des charges**, qui ne prévoyait que visiteurs et comptables : le MCD a été mis à jour (version 2 dans `docs/MCD-MLD_GSB-Frais.pdf` : ADMINISTRATEUR est un sous-type de COMPTABLE) et le MLD traduit les spécialisations par la colonne `role`.
 
 ### Droits de chaque rôle
 
