@@ -14,7 +14,7 @@ function getUtilisateurParLogin(string $login): array|false
 {
     // Requête préparée : le "?" est remplacé par PDO de façon sûre (pas d'injection SQL)
     $requete = getPdo()->prepare(
-        'SELECT id, nom, prenom, login, mdp, role
+        'SELECT id, nom, prenom, login, mdp, role, photo
          FROM utilisateur
          WHERE login = ?'
     );
@@ -31,7 +31,7 @@ function getUtilisateurParLogin(string $login): array|false
 function getUtilisateurs(): array
 {
     return getPdo()->query(
-        "SELECT id, nom, prenom, login, role, ville, dateEmbauche
+        "SELECT id, nom, prenom, login, role, ville, dateEmbauche, photo
          FROM utilisateur
          ORDER BY FIELD(role, 'admin', 'comptable', 'visiteur'), nom, prenom"
     )->fetchAll();
@@ -97,4 +97,35 @@ function majMotDePasse(string $login, string $mdp): bool
     $requete = getPdo()->prepare('UPDATE utilisateur SET mdp = ? WHERE login = ?');
     $requete->execute([password_hash($mdp, PASSWORD_DEFAULT), $login]);
     return $requete->rowCount() === 1;
+}
+
+// =====================================================================
+// Profil et photo (chaque utilisateur, pour son propre compte)
+// =====================================================================
+
+/** Informations d'un compte pour la page « Mon profil » (sans le hachage du mot de passe). */
+function getUtilisateurParId(string $id): array|false
+{
+    $requete = getPdo()->prepare(
+        'SELECT id, nom, prenom, login, role, adresse, cp, ville, dateEmbauche, photo
+         FROM utilisateur
+         WHERE id = ?'
+    );
+    $requete->execute([$id]);
+    return $requete->fetch();
+}
+
+/** Nom du fichier de la photo de profil, ou null s'il n'y en a pas. */
+function getPhotoUtilisateur(string $id): ?string
+{
+    $requete = getPdo()->prepare('SELECT photo FROM utilisateur WHERE id = ?');
+    $requete->execute([$id]);
+    $photo = $requete->fetchColumn();
+    return is_string($photo) ? $photo : null;
+}
+
+/** Enregistre le nom du fichier de la photo (null : retour aux initiales). */
+function majPhotoUtilisateur(string $id, ?string $fichier): void
+{
+    getPdo()->prepare('UPDATE utilisateur SET photo = ? WHERE id = ?')->execute([$fichier, $id]);
 }

@@ -7,6 +7,7 @@
 --   2. mdp en VARCHAR(255) pour stocker un hachage password_hash()
 --   3. lignefraishorsforfait.refuse (booléen) au lieu du préfixe "REFUSE :"
 --   4. fichefrais.idComptable : quel comptable a validé la fiche
+--   5. utilisateur.photo : photo de profil facultative (nom du fichier, image hors de public/)
 -- Noms de tables en minuscules : évite les soucis de casse entre
 -- Windows (WAMP) et macOS/Linux (MAMP / serveur).
 --
@@ -56,6 +57,7 @@ CREATE TABLE utilisateur (
     ville        VARCHAR(30)  DEFAULT NULL,
     dateEmbauche DATE         DEFAULT NULL,
     role         ENUM('visiteur','comptable','admin') NOT NULL DEFAULT 'visiteur',
+    photo        VARCHAR(60)  DEFAULT NULL,             -- nom du fichier dans web/stockage/photos/ (facultatif)
     PRIMARY KEY (id),
     UNIQUE KEY uk_utilisateur_login (login)          -- deux comptes ne peuvent pas avoir le même login
 ) ENGINE=InnoDB;

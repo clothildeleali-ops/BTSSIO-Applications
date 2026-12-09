@@ -24,6 +24,7 @@ function connecter(array $utilisateur): void
     $_SESSION['nom']           = $utilisateur['nom'];
     $_SESSION['prenom']        = $utilisateur['prenom'];
     $_SESSION['role']          = $utilisateur['role'];
+    $_SESSION['photo']         = $utilisateur['photo'] ?? null;   // nom du fichier, pour l'avatar du menu
 }
 
 /**
