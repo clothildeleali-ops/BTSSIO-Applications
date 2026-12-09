@@ -120,20 +120,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $lignesForfait = $fiche ? getLignesFraisForfait($idVisiteur, $mois) : [];
 $lignesHorsForfait = $fiche ? getLignesHorsForfait($idVisiteur, $mois) : [];
 
-// Récapitulatif (même calcul que RG12, détaillé pour l'affichage)
-$totalForfait = 0.0;
-foreach ($lignesForfait as $ligne) {
-    $totalForfait += $ligne['quantite'] * $ligne['montant'];
-}
-$totalRetenus = 0.0;
-$totalRefuses = 0.0;
-foreach ($lignesHorsForfait as $ligne) {
-    if ($ligne['refuse']) {
-        $totalRefuses += $ligne['montant'];
-    } else {
-        $totalRetenus += $ligne['montant'];
-    }
-}
+// Récapitulatif (même calcul que RG12, détaillé pour l'affichage ; partagé avec UC5)
+$recap = recapitulerFiche($lignesForfait, $lignesHorsForfait);
 
 // Nom du visiteur choisi, pour l'en-tête de la fiche
 $visiteurChoisi = null;
@@ -152,9 +140,9 @@ afficherVue('v_validerFrais', [
     'fiche'             => $fiche,
     'lignesForfait'     => $lignesForfait,
     'lignesHorsForfait' => $lignesHorsForfait,
-    'totalForfait'      => $totalForfait,
-    'totalRetenus'      => $totalRetenus,
-    'totalRefuses'      => $totalRefuses,
+    'totalForfait'      => $recap['forfait'],
+    'totalRetenus'      => $recap['retenus'],
+    'totalRefuses'      => $recap['refuses'],
     'erreursForfait'    => $erreursForfait,
     'saisieForfait'     => $saisieForfait,
     'modifiable'        => $fiche && $fiche['idEtat'] === 'CL',

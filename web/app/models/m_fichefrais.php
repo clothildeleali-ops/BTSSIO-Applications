@@ -1,9 +1,8 @@
 <?php
 /**
  * Modèle "fiche de frais" : requêtes sur fichefrais et ses lignes.
- * Pour l'instant : uniquement ce dont les pages d'accueil ont besoin.
- * Les fonctions de saisie (UC2), consultation (UC3), validation (UC4)
- * et paiement (UC5) viendront s'ajouter ici aux étapes suivantes.
+ * Regroupé par cas d'utilisation : accueils, saisie (UC2), consultation (UC3),
+ * clôture (UC6), validation (UC4) et suivi du paiement (UC5).
  */
 
 /**
@@ -500,4 +499,47 @@ function validerFiche(string $idVisiteur, string $mois, int $nbJustificatifs, st
         $pdo->rollBack();
         throw $e;
     }
+}
+
+// =====================================================================
+// UC5 — Suivre le paiement des fiches (comptable)
+// =====================================================================
+
+/**
+ * Fiches d'un état de paiement (VA : validées et mises en paiement, RB : remboursées),
+ * avec le nom du visiteur et le montant validé. Les plus récentes d'abord.
+ * dateModif = date du dernier changement d'état (RG11) : date de validation pour une
+ * fiche VA, date de remboursement pour une fiche RB.
+ */
+function getFichesPaiement(string $idEtat): array
+{
+    $requete = getPdo()->prepare(
+        'SELECT f.idVisiteur, u.nom, u.prenom, f.mois, f.dateModif,
+                f.nbJustificatifs, f.montantValide
+         FROM fichefrais f
+         INNER JOIN utilisateur u ON u.id = f.idVisiteur
+         WHERE f.idEtat = ?
+         ORDER BY f.dateModif DESC, f.mois DESC, u.nom, u.prenom'
+    );
+    $requete->execute([$idEtat]);
+
+    return $requete->fetchAll();
+}
+
+/**
+ * UC5 étape 3 : la fiche passe à l'état RB et sa date est mise à jour (RG11).
+ * La condition idEtat = 'VA' garantit qu'on ne rembourse qu'une fiche validée,
+ * une seule fois, et sans retour arrière possible (cycle de vie à sens unique).
+ *
+ * @return bool  true si la fiche a été marquée remboursée
+ */
+function rembourserFiche(string $idVisiteur, string $mois): bool
+{
+    $requete = getPdo()->prepare(
+        "UPDATE fichefrais SET idEtat = 'RB', dateModif = CURDATE()
+         WHERE idVisiteur = ? AND mois = ? AND idEtat = 'VA'"
+    );
+    $requete->execute([$idVisiteur, $mois]);
+
+    return $requete->rowCount() === 1;
 }

@@ -184,6 +184,29 @@ function estEntierPositif(string $valeur, int $longueurMax = 6): bool
     return $valeur !== '' && ctype_digit($valeur) && strlen($valeur) <= $longueurMax;
 }
 
+/**
+ * Récapitulatif d'une fiche pour l'affichage : même calcul que RG12, mais détaillé.
+ * Partagé par la validation (UC4) et le suivi des paiements (UC5).
+ *
+ * @return array{forfait: float, retenus: float, refuses: float, nbRetenus: int}
+ */
+function recapitulerFiche(array $lignesForfait, array $lignesHorsForfait): array
+{
+    $recap = ['forfait' => 0.0, 'retenus' => 0.0, 'refuses' => 0.0, 'nbRetenus' => 0];
+    foreach ($lignesForfait as $ligne) {
+        $recap['forfait'] += $ligne['quantite'] * $ligne['montant'];
+    }
+    foreach ($lignesHorsForfait as $ligne) {
+        if ($ligne['refuse']) {
+            $recap['refuses'] += $ligne['montant'];
+        } else {
+            $recap['retenus'] += $ligne['montant'];
+            $recap['nbRetenus']++;
+        }
+    }
+    return $recap;
+}
+
 // ---------------------------------------------------------------------
 // Comptes utilisateurs : contrôles partagés par la page d'administration
 // et par le script scripts/creerAdmin.php
