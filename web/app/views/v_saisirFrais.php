@@ -35,7 +35,7 @@
 
     <form method="post" action="<?= e(url('saisirFrais', 'majForfait')) ?>">
         <?= champCsrf() ?>
-        <table class="tableau">
+        <table class="tableau tableau-adaptatif">
             <thead>
                 <tr><th>Type de frais</th><th class="nombre">Montant unitaire</th><th class="nombre">Quantité</th><th class="nombre">Total</th></tr>
             </thead>
@@ -46,9 +46,9 @@
                 $valeur = $saisieForfait[$id] ?? $ligne['quantite'];
             ?>
                 <tr>
-                    <td><span class="code"><?= e($id) ?></span> <?= e($ligne['libelle']) ?></td>
-                    <td class="nombre"><?= e(formatMontant($ligne['montant'])) ?><?= $id === 'KM' ? ' / km' : '' ?></td>
-                    <td class="nombre">
+                    <td data-label="Type de frais"><span class="code"><?= e($id) ?></span> <?= e($ligne['libelle']) ?></td>
+                    <td data-label="Montant unitaire" class="nombre"><?= e(formatMontant($ligne['montant'])) ?><?= $id === 'KM' ? ' / km' : '' ?></td>
+                    <td data-label="Quantité" class="nombre">
                         <input type="text" inputmode="numeric" class="champ-quantite <?= isset($erreursForfait[$id]) ? 'champ-erreur' : '' ?>"
                                name="quantites[<?= e($id) ?>]" value="<?= e(is_scalar($valeur) ? $valeur : '') ?>"
                                aria-label="Quantité <?= e($ligne['libelle']) ?>" <?= $modifiable ? '' : 'disabled' ?>>
@@ -56,7 +56,7 @@
                             <small class="texte-erreur"><?= e($erreursForfait[$id]) ?></small>
                         <?php endif; ?>
                     </td>
-                    <td class="nombre"><?= e(formatMontant($ligne['quantite'] * $ligne['montant'])) ?></td>
+                    <td data-label="Total" class="nombre"><?= e(formatMontant($ligne['quantite'] * $ligne['montant'])) ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -79,18 +79,18 @@
     <?php if (empty($lignesHorsForfait)): ?>
         <p>Aucun frais hors forfait ce mois-ci.</p>
     <?php else: ?>
-        <table class="tableau">
+        <table class="tableau tableau-adaptatif">
             <thead>
                 <tr><th>Date</th><th>Libellé</th><th class="nombre">Montant</th><?php if ($modifiable): ?><th class="nombre">Action</th><?php endif; ?></tr>
             </thead>
             <tbody>
             <?php foreach ($lignesHorsForfait as $ligne): ?>
                 <tr class="<?= $ligne['refuse'] ? 'refuse' : '' ?>">
-                    <td><?= e(formatDate($ligne['date'])) ?></td>
-                    <td><?= e($ligne['libelle']) ?></td>
-                    <td class="nombre"><?= e(formatMontant($ligne['montant'])) ?></td>
+                    <td data-label="Date"><?= e(formatDate($ligne['date'])) ?></td>
+                    <td data-label="Libellé"><?= e($ligne['libelle']) ?></td>
+                    <td data-label="Montant" class="nombre"><?= e(formatMontant($ligne['montant'])) ?></td>
                     <?php if ($modifiable): ?>
-                    <td class="nombre">
+                    <td data-label="Action" class="nombre">
                         <!-- Suppression : formulaire POST + jeton + confirmation JavaScript -->
                         <form method="post" action="<?= e(url('saisirFrais', 'supprimerHorsForfait')) ?>"
                               onsubmit="return confirm('Supprimer ce frais hors forfait ?');">
