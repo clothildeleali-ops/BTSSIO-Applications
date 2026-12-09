@@ -400,6 +400,26 @@ input:disabled { background: var(--fond); color: var(--gris); }
 .carte-admin h2 { display: flex; align-items: center; gap: .5rem; }
 
 /* ---------------------------------------------------------------------
+   11 quater. Suivi des paiements (UC5)
+   --------------------------------------------------------------------- */
+.entete-paiement { align-items: center; flex-wrap: wrap; }
+.onglets { display: inline-flex; gap: .25rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: .25rem; }
+.onglets a { padding: .4rem .85rem; border-radius: 4px; font-weight: 600; font-size: .9rem; color: var(--gris); text-decoration: none; white-space: nowrap; }
+.onglets a:hover { background: var(--survol); color: var(--texte); }
+.onglets a.actif { background: var(--bleu-nuit); color: #fff; }
+.grille-paiement { grid-template-columns: 1fr 320px; }
+.carte-liste { padding: .5rem 1rem; }
+.ligne-choisie td { background: var(--bleu-pale); }
+.ligne-choisie td:first-child { box-shadow: inset 3px 0 0 var(--bleu); }
+.ligne-choisie a { font-weight: 700; color: var(--bleu-nuit); }
+.detail-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; margin-bottom: 1rem; }
+.detail-entete .badge { white-space: nowrap; }
+.bouton-succes { background: var(--vert); color: #fff; }
+.bouton-succes:hover { background: #12613e; }
+.bouton-succes .icone { margin-right: .35rem; }
+.lien-detail { display: flex; justify-content: center; margin-top: 1rem; font-size: .9rem; }
+
+/* ---------------------------------------------------------------------
    12. Page d'erreur, accessibilité, écrans étroits
    --------------------------------------------------------------------- */
 .page-centree { min-height: 100vh; display: grid; place-items: center; padding: 2rem; }

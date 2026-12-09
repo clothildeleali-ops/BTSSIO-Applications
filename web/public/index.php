@@ -13,7 +13,7 @@
 
 // Version de l'application (affichée dans le pied de page).
 // À incrémenter à chaque livraison, en même temps que le tag Git (web-v1.0…).
-define('APP_VERSION', '0.6.0');
+define('APP_VERSION', '0.7.0');
 
 // ---------------------------------------------------------------------
 // 1. Configuration
@@ -72,9 +72,8 @@ $routes = [
     'saisirFrais' => ['controleur' => 'c_saisirFrais.php', 'roles' => ['visiteur']],   // UC2
     'consulterFrais' => ['controleur' => 'c_consulterFrais.php', 'roles' => ['visiteur']], // UC3
     'validerFrais'   => ['controleur' => 'c_validerFrais.php', 'roles' => ['comptable', 'admin']], // UC4
+    'suivrePaiement' => ['controleur' => 'c_suivrePaiement.php', 'roles' => ['comptable', 'admin']], // UC5
     'gererUtilisateurs' => ['controleur' => 'c_gererUtilisateurs.php', 'roles' => ['admin']], // gestion des comptes
-    // Étapes suivantes (voir docs/GUIDE-DEVELOPPEMENT.md) :
-    // 'suivrePaiement' => ['controleur' => 'c_suivrePaiement.php', 'roles' => ['comptable', 'admin']],
 ];
 
 // Page demandée ; par défaut : accueil si connecté, sinon connexion
