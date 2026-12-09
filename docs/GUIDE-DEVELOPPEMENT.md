@@ -24,8 +24,8 @@ On construit **de bas en haut** : d'abord ce dont tout le reste dépend.
  7. UC3 Consulter ses fiches ← lecture seule, réutilise les modèles de l'étape 6
  8. UC6 Script de clôture    ← fait passer les fiches CR → CL (prérequis de UC4)
  9. UC4 Valider une fiche    ← le plus complexe : corrections, refus, report, RG12
- ─────────── ✅ FAIT ───────────
 10. UC5 Suivi du paiement    ← simple : VA → RB
+ ─────────── ✅ FAIT ───────────
 11. Recette + tag web-v1.0
 ```
 
@@ -443,9 +443,59 @@ Le mot de passe est **tapé au clavier, sans s'afficher** (`stty -echo`), deux f
 | Un comptable tente de créer un compte admin | 403, rien créé |
 | L'admin valide une fiche | `idComptable` = son matricule |
 
-## ⏭️ Étape 10 — UC5 Suivi des paiements (branche `web/paiement`)
+## ✅ Étape 10 — UC5 Suivi des paiements (branche `web/paiement`)
 
-Liste des fiches VA, détail, bouton « Marquer remboursée » → RB + `dateModif`. Refuser si la fiche n'est pas en VA (pas de retour arrière).
+**Fichiers** : `c_suivrePaiement.php`, `v_suivrePaiement.php`, `getFichesPaiement()` et `rembourserFiche()` dans `m_fichefrais.php`, `recapitulerFiche()` dans `fonctions.php`, route `suivrePaiement` (rôles `comptable` et `admin`), styles « 11 quater » dans `style.css`. Version 0.7.0.
+
+### Le déroulement (UC5 du cahier des charges, maquette écran 7)
+
+1. Le système liste les fiches **validées et mises en paiement** (VA). Un second onglet liste les fiches **remboursées** (RB), pour garder une trace.
+2. Le comptable clique sur une fiche : son détail s'affiche à droite (forfaits, hors forfait retenus et refusés, justificatifs, date, montant). Sans choix, c'est la première de la liste.
+3. Il clique sur **« Marquer comme remboursée »** : la fiche passe à l'état **RB** et sa date est mise à jour (RG11). Message : « Fiche de Villechalane Louis (octobre 2026) marquée comme remboursée le 09/12/2026. »
+
+Le lien « Voir le détail complet de la fiche » ouvre la page de validation (UC4), qui affiche une fiche VA ou RB en **lecture seule** : aucune page à dupliquer.
+
+### Les règles techniques importantes
+
+| Point | Solution |
+|---|---|
+| Pas de retour arrière (cycle de vie à sens unique) | la requête contient `WHERE ... AND idEtat = 'VA'` : une fiche CR, CL ou déjà RB ne bouge pas, et `rowCount()` dit si le changement a eu lieu |
+| Double clic, rechargement, deux comptables en même temps | même condition : le 2ᵉ envoi ne trouve plus de fiche en VA et reçoit un message d'erreur |
+| Une seule requête | pas besoin de transaction (contrairement à UC4) : un `UPDATE` est déjà « tout ou rien » |
+| Date affichée | la base ne garde que la date du **dernier** changement d'état : c'est la date de validation dans l'onglet VA, la date de remboursement dans l'onglet RB (colonnes renommées en conséquence) |
+| Montant | `montantValide`, figé à la validation (UC4). Il n'est jamais recalculé ici |
+| Récapitulatif | `recapitulerFiche()` : le calcul détaillé qui était écrit dans `c_validerFrais.php` a été **déplacé dans une fonction** pour servir aux deux pages. UC4 affiche exactement les mêmes montants qu'avant (testé) |
+| Pas de colonne « remboursé par » | le cahier des charges ne demande que l'état et la date ; ajouter le comptable demanderait une nouvelle colonne (évolution possible) |
+
+### Sécurité
+
+- Onglet par **liste blanche** (`VA` ou `RB`), visiteur par liste blanche (matricule d'un visiteur existant), mois par expression régulière.
+- La fiche affichée doit appartenir à la liste de l'onglet : `?visiteur=a131&mois=202611` (fiche CR) affiche « Cette fiche ne figure pas parmi les fiches validées et mises en paiement » au lieu de son détail.
+- Remboursement en **POST + jeton CSRF + confirmation** JavaScript (changement définitif). Les onglets et la sélection sont de simples liens GET qui ne modifient rien.
+- Schéma POST → redirection → GET, comme dans UC2 et UC4.
+
+### Tests effectués (tous OK, 49 vérifications automatisées)
+
+Préparation : base neuve + une seconde fiche VA (Andre David, novembre).
+
+| Test | Résultat |
+|---|---|
+| Page sans paramètre | onglet « Mises en paiement (2) », « Remboursées (1) », la plus récente sélectionnée |
+| Sélection d'octobre de Louis | 1 924,20 € de forfaits + 64,40 € retenus (1) − 45,00 € refusés = **1 988,60 €**, validée le 13/11/2026 |
+| Onglet Remboursées | fiche de septembre, colonne « Remboursée le », pas de bouton |
+| Fiche CR demandée par l'URL | message, pas de détail |
+| `etat=ZZ' OR 1=1`, visiteur avec injection, `mois=abc`, paramètres en tableau | ignorés, page normale |
+| POST sans jeton CSRF | 403, fiche inchangée |
+| **Remboursement** | état **RB**, date du jour, montant inchangé, message de succès, compteurs 1 / 2 |
+| Second envoi du même formulaire | refusé, date inchangée |
+| Rembourser une fiche CR, une fiche déjà RB, un matricule de comptable, une fiche inexistante, une injection | refusé à chaque fois, base inchangée |
+| Action inconnue | simple redirection, rien de modifié |
+| Page de validation (UC4) sur une fiche RB | « consultation seule », récapitulatif identique |
+| Visiteur connecté (GET et POST) | 403 |
+| Non connecté | redirection vers la connexion |
+| Administrateur | accès à la page, peut marquer une fiche remboursée |
+| Plus aucune fiche VA | « Aucune fiche en attente de remboursement » |
+| Largeur ordinateur (1366 px) et téléphone (390 px) | conforme à la maquette, aucun débordement |
 
 ## ⏭️ Étape 11 — Recette et livraison
 
@@ -516,3 +566,22 @@ git checkout main && git merge web/consultation && git push
 ```
 
 > Si tu n'as pas encore fusionné `web/authentification` dans `main`, fais-le d'abord (sinon la nouvelle branche ne contiendra pas la connexion).
+
+### Étape 10 (UC5)
+
+```bash
+git checkout web/role-admin && git pull
+git checkout -b web/paiement
+
+git add web/app/models/m_fichefrais.php web/app/includes/fonctions.php web/app/controllers/c_validerFrais.php
+git commit -m "[web] UC5 modèle : fiches mises en paiement, remboursement VA -> RB ; récapitulatif partagé avec UC4"
+
+git add web/app/controllers/c_suivrePaiement.php web/app/views/v_suivrePaiement.php web/public/index.php web/public/css/style.css
+git commit -m "[web] UC5 suivi des paiements : onglets, détail de la fiche, marquer comme remboursée"
+
+git add docs/GUIDE-DEVELOPPEMENT.md
+git commit -m "[docs] guide : étape UC5"
+git push -u origin web/paiement
+```
+
+> `web/paiement` part de `web/role-admin` (pas encore fusionnée dans `main`) : UC5 est ouverte au rôle admin.
