@@ -13,7 +13,8 @@ web/
 │   ├── models/        requêtes SQL uniquement (database.php, m_*.php)
 │   └── views/         v_*.php  : affichage uniquement (+ layout/ en-tête et pied)
 ├── config/            config.example.php (modèle) -> config.php (local, non versionné)
-├── public/            SEUL dossier visible du navigateur : index.php, css/, images/
+├── public/            SEUL dossier visible du navigateur : index.php, css/, fonts/, images/
+├── scripts/           scripts en ligne de commande (cloturer.php)
 └── sql/               01_structure.sql, 02_jeu_essai.sql
 ```
 
@@ -29,6 +30,19 @@ web/
    php -S localhost:8000 -t public
    ```
 4. Ouvrir http://localhost:8000 (ou l'URL de votre serveur).
+
+## Script de clôture (UC6)
+
+À lancer au début de la campagne de validation (le 10 du mois), depuis le dossier `web/` :
+
+```bash
+php scripts/cloturer.php                       # clôture le mois précédent
+php scripts/cloturer.php 202611                # clôture un mois précis
+php scripts/cloturer.php 202611 --simulation   # affiche ce qui serait fait, sans rien modifier
+```
+
+Avec XAMPP sur Mac, remplacer `php` par `/Applications/XAMPP/xamppfiles/bin/php`.
+En production, une tâche planifiée le lance automatiquement : `0 6 10 * * php /chemin/web/scripts/cloturer.php`.
 
 ## Comptes de test (jeu d'essai, local uniquement)
 
@@ -55,4 +69,5 @@ En base, les mots de passe sont **hachés** (`password_hash`), jamais en clair.
 
 ## Bibliothèques externes
 
-Aucune pour l'instant (PHP natif + CSS maison).
+Aucune bibliothèque de code (PHP natif + CSS maison).
+Police **Source Sans 3** (licence libre SIL OFL 1.1), hébergée dans `public/fonts/` avec sa licence.
