@@ -150,13 +150,6 @@ function creerFicheSiPremiereSaisie(string $idVisiteur, string $mois, array|fals
     }
 }
 
-/** "0", "12", "640" => true ; "", "-3", "2.5", "abc" => false */
-function estEntierPositif(string $valeur): bool
-{
-    // ctype_digit : uniquement des chiffres ; strlen <= 6 : évite les nombres absurdes
-    return $valeur !== '' && ctype_digit($valeur) && strlen($valeur) <= 6;
-}
-
 /**
  * Contrôles d'une ligne hors forfait, avec les messages du cahier des charges (UC2).
  * @return array  les erreurs par champ (vide si tout est correct)

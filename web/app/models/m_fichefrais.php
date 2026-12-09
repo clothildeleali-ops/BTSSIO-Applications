@@ -158,7 +158,12 @@ function getFicheFrais(string $idVisiteur, string $mois): array|false
 function creerNouvelleFiche(string $idVisiteur, string $mois): void
 {
     $pdo = getPdo();
-    $pdo->beginTransaction();
+    // Si on est déjà dans une transaction (cas du report d'un frais, UC4), on s'y intègre :
+    // MySQL n'accepte pas deux transactions imbriquées.
+    $transactionLocale = !$pdo->inTransaction();
+    if ($transactionLocale) {
+        $pdo->beginTransaction();
+    }
 
     try {
         // 1. Clôturer la (ou les) fiche(s) antérieure(s) encore en CR
@@ -184,10 +189,14 @@ function creerNouvelleFiche(string $idVisiteur, string $mois): void
         );
         $requete->execute([$idVisiteur, $mois]);
 
-        $pdo->commit();      // tout s'est bien passé : on valide
+        if ($transactionLocale) {
+            $pdo->commit();      // tout s'est bien passé : on valide
+        }
     } catch (PDOException $e) {
-        $pdo->rollBack();    // une erreur : on annule TOUT
-        throw $e;            // et on laisse index.php afficher l'erreur 500
+        if ($transactionLocale) {
+            $pdo->rollBack();    // une erreur : on annule TOUT
+        }
+        throw $e;                // et on laisse index.php afficher l'erreur 500
     }
 }
 
@@ -361,4 +370,134 @@ function getFichesEnCoursDuMois(string $mois): array
     $requete->execute([$mois]);
 
     return $requete->fetchAll();
+}
+
+// =====================================================================
+// UC4 — Valider une fiche de frais (comptable)
+// =====================================================================
+
+/** Liste des visiteurs (pour la liste déroulante du comptable). */
+function getVisiteurs(): array
+{
+    return getPdo()->query(
+        "SELECT id, nom, prenom FROM utilisateur WHERE role = 'visiteur' ORDER BY nom, prenom"
+    )->fetchAll();
+}
+
+/** Les mois pour lesquels au moins une fiche existe, du plus récent au plus ancien. */
+function getMoisAvecFiches(): array
+{
+    return getPdo()->query(
+        'SELECT DISTINCT mois FROM fichefrais ORDER BY mois DESC'
+    )->fetchAll(PDO::FETCH_COLUMN);   // FETCH_COLUMN : un simple tableau de valeurs
+}
+
+/**
+ * RG4 : refuse (ou rétablit) une ligne hors forfait. La ligne n'est JAMAIS supprimée.
+ * Le WHERE contient visiteur + mois : l'id seul ne suffit pas à toucher une ligne.
+ *
+ * @return bool  true si la ligne a changé
+ */
+function changerRefusHorsForfait(int $idLigne, string $idVisiteur, string $mois, bool $refuse): bool
+{
+    $requete = getPdo()->prepare(
+        'UPDATE lignefraishorsforfait SET refuse = ?
+         WHERE id = ? AND idVisiteur = ? AND mois = ? AND refuse <> ?'
+    );
+    $requete->execute([(int) $refuse, $idLigne, $idVisiteur, $mois, (int) $refuse]);
+
+    if ($requete->rowCount() === 0) {
+        return false;
+    }
+    majDateModif($idVisiteur, $mois);
+    return true;
+}
+
+/** '202612' => '202701' : le mois suivant, au format AAAAMM. */
+function moisSuivant(string $mois): string
+{
+    return date('Ym', strtotime(substr($mois, 0, 4) . '-' . substr($mois, 4, 2) . '-01 +1 month'));
+}
+
+/**
+ * RG5 : reporte une ligne hors forfait sur la fiche du mois suivant
+ * (facture reçue après le 10). La fiche suivante est créée si elle n'existe pas.
+ * Tout se fait dans une transaction : création de fiche + déplacement de la ligne.
+ *
+ * @return string|null  null si tout va bien, sinon le message d'erreur à afficher
+ */
+function reporterHorsForfait(int $idLigne, string $idVisiteur, string $mois): ?string
+{
+    $pdo = getPdo();
+    $moisCible = moisSuivant($mois);
+
+    $pdo->beginTransaction();
+    try {
+        $ficheCible = getFicheFrais($idVisiteur, $moisCible);
+
+        if ($ficheCible === false) {
+            creerNouvelleFiche($idVisiteur, $moisCible);   // s'intègre à NOTRE transaction
+            // Si ce mois est déjà terminé, sa saisie est close : la fiche naît clôturée
+            // pour être validée pendant la campagne, comme les autres.
+            if ($moisCible < getMoisCourant()) {
+                $pdo->prepare("UPDATE fichefrais SET idEtat = 'CL' WHERE idVisiteur = ? AND mois = ?")
+                    ->execute([$idVisiteur, $moisCible]);
+            }
+        } elseif (in_array($ficheCible['idEtat'], ['VA', 'RB'], true)) {
+            $pdo->rollBack();
+            return 'Report impossible : la fiche de ' . mb_strtolower(formatMois($moisCible)) . ' est déjà validée.';
+        }
+
+        // Déplacement de la ligne : on change simplement son mois de rattachement
+        $requete = $pdo->prepare(
+            'UPDATE lignefraishorsforfait SET mois = ?
+             WHERE id = ? AND idVisiteur = ? AND mois = ? AND refuse = FALSE'
+        );
+        $requete->execute([$moisCible, $idLigne, $idVisiteur, $mois]);
+
+        if ($requete->rowCount() === 0) {
+            $pdo->rollBack();   // annule aussi la création éventuelle de la fiche
+            return 'Ligne introuvable sur cette fiche (ou déjà refusée).';
+        }
+
+        majDateModif($idVisiteur, $mois);
+        majDateModif($idVisiteur, $moisCible);
+        $pdo->commit();
+        return null;
+    } catch (PDOException $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * UC4 étape 6 : valide la fiche. Calcule le montant (RG12), enregistre le nombre de
+ * justificatifs, le comptable, passe l'état à VA et met à jour la date (RG11).
+ * La condition idEtat = 'CL' garantit qu'on ne valide qu'une fiche clôturée,
+ * et une seule fois.
+ *
+ * @return bool  true si la fiche a été validée
+ */
+function validerFiche(string $idVisiteur, string $mois, int $nbJustificatifs, string $idComptable): bool
+{
+    $pdo = getPdo();
+    $pdo->beginTransaction();
+    try {
+        $montant = calculerTotalFiche($idVisiteur, $mois);   // RG12, calculé par MySQL
+
+        $requete = $pdo->prepare(
+            "UPDATE fichefrais
+             SET montantValide = ?, nbJustificatifs = ?, idComptable = ?,
+                 idEtat = 'VA', dateModif = CURDATE()
+             WHERE idVisiteur = ? AND mois = ? AND idEtat = 'CL'"
+        );
+        $requete->execute([$montant, $nbJustificatifs, $idComptable, $idVisiteur, $mois]);
+
+        $valide = $requete->rowCount() === 1;
+        $valide ? $pdo->commit() : $pdo->rollBack();
+        return $valide;
+    } catch (PDOException $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
 }

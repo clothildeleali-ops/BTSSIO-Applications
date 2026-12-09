@@ -23,8 +23,8 @@ On construit **de bas en haut** : d'abord ce dont tout le reste dépend.
  6. UC2 Saisir la fiche      ← crée les données dont dépendent toutes les suites
  7. UC3 Consulter ses fiches ← lecture seule, réutilise les modèles de l'étape 6
  8. UC6 Script de clôture    ← fait passer les fiches CR → CL (prérequis de UC4)
- ─────────── ✅ FAIT ───────────
  9. UC4 Valider une fiche    ← le plus complexe : corrections, refus, report, RG12
+ ─────────── ✅ FAIT ───────────
 10. UC5 Suivi du paiement    ← simple : VA → RB
 11. Recette + tag web-v1.0
 ```
@@ -327,9 +327,62 @@ cd ~/Desktop/Cours/SLAM/BTSSIO-Applications/web
 /Applications/XAMPP/xamppfiles/bin/php scripts/cloturer.php
 ```
 
-## ⏭️ Étape 9 — UC4 Valider une fiche (branche `web/validation`)
+## ✅ Étape 9 — UC4 Valider une fiche (branche `web/validation`)
 
-Choix visiteur + mois, correction des quantités, refus (`refuse = TRUE`, RG4), report (RG5 : déplacer la ligne vers `mois + 1`, créer la fiche si besoin — réutiliser `creerNouvelleFiche`), nombre de justificatifs, puis validation : calcul **RG12** en SQL, état VA, `dateModif`, `idComptable`. Tout dans une transaction.
+**Fichiers** : `c_validerFrais.php`, `v_validerFrais.php`, fonctions UC4 dans `m_fichefrais.php`, route `validerFrais` (rôle `comptable`). `estEntierPositif()` a été déplacée de `c_saisirFrais.php` vers `fonctions.php` pour être partagée, et `rediriger()` accepte maintenant des paramètres.
+
+### Le déroulement (UC4 du cahier des charges)
+
+1. Le comptable choisit un **visiteur** et un **mois** (formulaire GET), ou clique sur une fiche de la liste « Fiches clôturées à valider ».
+2. Il **corrige** les quantités forfaitisées si besoin (RG10 : la correction n'est pas historisée).
+3. Pour chaque frais hors forfait, il peut :
+   - **Refuser** (RG4) : `refuse = TRUE`, la ligne reste visible mais barrée et n'est pas comptée. **Rétablir** annule un refus fait par erreur.
+   - **Reporter** (RG5) : la ligne part sur la fiche du mois suivant, **créée si elle n'existe pas**.
+4. Il saisit le **nombre de justificatifs** et **valide** : calcul RG12, état **VA**, date de modification, et enregistrement du comptable (`idComptable`).
+
+### Les règles techniques importantes
+
+| Point | Solution |
+|---|---|
+| Précondition « fiche clôturée » | toute action POST vérifie `idEtat = 'CL'`. Une fiche CR (en saisie) ou VA/RB (déjà validée) est en lecture seule |
+| Valider une seule fois | la requête de validation contient `WHERE ... AND idEtat = 'CL'` : un double clic ou un rechargement ne peut pas revalider |
+| RG12 | `calculerTotalFiche()` (écrite pour l'accueil) calcule le montant **en SQL**, au moment de la validation, dans la transaction |
+| Report = plusieurs requêtes liées | une **transaction** : création éventuelle de la fiche suivante + déplacement de la ligne + dates. En cas d'erreur, tout est annulé |
+| Transactions imbriquées | `creerNouvelleFiche()` (UC2) ouvrait sa propre transaction. Elle teste maintenant `$pdo->inTransaction()` et s'intègre à celle du report, car MySQL n'accepte pas deux transactions imbriquées |
+| Fiche reportée sur un mois déjà terminé | elle est créée directement en **CL**, pour être validée pendant la campagne comme les autres |
+| Report vers une fiche déjà validée | refusé avec un message (on ne modifie pas une fiche payée) |
+| Report d'une ligne refusée | impossible (une ligne refusée ne doit pas être remboursée ailleurs) |
+
+### Sécurité
+
+- Le visiteur choisi passe par une **liste blanche** : il doit exister et avoir le rôle `visiteur`. Un matricule de comptable ou une injection SQL est ignoré.
+- Refus, rétablissement et report utilisent `WHERE id = ? AND idVisiteur = ? AND mois = ?` : impossible d'agir sur la ligne d'une autre fiche en modifiant l'id (testé).
+- Toutes les actions sont en POST avec jeton CSRF. Report et validation demandent une **confirmation** JavaScript, car elles sont lourdes de conséquences.
+- Un visiteur qui tente d'ouvrir ou d'envoyer la page reçoit une erreur 403.
+
+### Tests effectués (scénario de recette complet, tous OK)
+
+Préparation : base neuve, puis `php scripts/cloturer.php 202611` (UC6).
+
+| Test | Résultat |
+|---|---|
+| Page sans choix | liste des 2 fiches clôturées, boutons « Valider » |
+| Quantité `x` | « Valeur numérique attendue », rien d'enregistré |
+| Correction ETP 9 → 10 (plus un champ `XXX` ajouté à la main) | « Correction enregistrée », champ inventé ignoré |
+| Refuser / Rétablir / Refuser « Location salle » | `refuse` vaut bien 1, 0, puis 1 |
+| Refuser la ligne d'un autre visiteur via cette fiche | « Ligne introuvable », ligne intacte |
+| Reporter « Taxi » alors que la fiche de décembre n'existe pas | fiche 202612 créée (CR, 4 lignes forfait), ligne déplacée |
+| Reporter une ligne refusée | refusé |
+| Justificatifs `abc` | message d'erreur |
+| **Validation** | état **VA**, **1 757,00 €** = 10×110 + 3×80 + 8×25 + 350×0,62 (salle refusée, taxi reporté), 1 justificatif, comptable k01, date du jour |
+| Revalider, ou corriger une fiche VA | refusé |
+| Reporter vers une fiche déjà validée | « Report impossible : la fiche de novembre 2026 est déjà validée » |
+| Agir sur une fiche CR | refusé |
+| Visiteur sans fiche ce mois | « Pas de fiche de frais pour ce visiteur ce mois » |
+| Matricule de comptable, mois `202613`, injection | ignorés |
+| POST sans jeton CSRF | 403, fiche inchangée |
+| Visiteur connecté (GET et POST) | 403 |
+| Côté visiteur après validation | « Montant validé », badge VA, frais refusé barré |
 
 ## ⏭️ Étape 10 — UC5 Suivi des paiements (branche `web/paiement`)
 

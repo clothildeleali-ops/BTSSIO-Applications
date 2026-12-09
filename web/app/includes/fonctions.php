@@ -26,9 +26,9 @@ function url(string $uc, string $action = '', array $parametres = []): string
  * Redirige vers une autre page puis arrête le script.
  * Le "exit" est indispensable : sans lui, le code suivant s'exécuterait quand même.
  */
-function rediriger(string $uc, string $action = ''): never
+function rediriger(string $uc, string $action = '', array $parametres = []): never
 {
-    header('Location: ' . url($uc, $action));
+    header('Location: ' . url($uc, $action, $parametres));
     exit;
 }
 
@@ -171,4 +171,14 @@ function deMois(string $mois): string
 {
     $texte = mb_strtolower(formatMois($mois));
     return (preg_match('/^[aeiouyàâéèêîôû]/u', $texte) ? "d'" : 'de ') . $texte;
+}
+
+/**
+ * "0", "12", "640" => true ; "", "-3", "2.5", "abc" => false.
+ * Partagée par la saisie (UC2) et la validation (UC4).
+ */
+function estEntierPositif(string $valeur, int $longueurMax = 6): bool
+{
+    // ctype_digit : uniquement des chiffres ; la longueur max évite les nombres absurdes
+    return $valeur !== '' && ctype_digit($valeur) && strlen($valeur) <= $longueurMax;
 }
