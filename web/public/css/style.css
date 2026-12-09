@@ -1,331 +1,423 @@
 /* =====================================================================
-   GSB Frais — feuille de style (d'après les maquettes docs/GSB-Frais-Maquettes.pdf)
-   Pas de framework : CSS simple, couleurs regroupées dans des variables.
+   GSB Frais — feuille de style
+   ---------------------------------------------------------------------
+   Style inspiré des logiciels RH/SaaS modernes (type Lucca) :
+   menu latéral, beaucoup d'espace, cartes blanches arrondies à ombre douce,
+   pastilles d'état pastel, typographie sobre. L'identité reste celle de GSB.
+
+   Sommaire
+     1. Variables (couleurs, typo, rayons)       7. Tableaux
+     2. Police (hébergée dans le projet)          8. Page de connexion
+     3. Base                                      9. Accueil
+     4. Mise en page : menu latéral + contenu    10. UC2 Saisie
+     5. Composants : boutons, champs, alertes    11. UC3 Consultation
+     6. Cartes, badges, icônes                   12. Erreur, accessibilité, écrans étroits
    ===================================================================== */
 
+/* ---------------------------------------------------------------------
+   1. Variables : TOUTES les couleurs sont ici. Changer une ligne = changer le site.
+   --------------------------------------------------------------------- */
 :root {
-    /* Palette (bleu GSB conservé comme couleur principale) */
-    --bleu-nuit: #1e3a6b;     /* panneau de connexion, gros montants */
-    --bleu: #3267ae;          /* couleur principale : boutons, liens */
-    --bleu-clair: #eaf1fa;
-    --fond: #e9eef6;          /* fond bleuté : les cartes blanches ressortent */
-    --texte: #1d2939;
-    --gris: #5d6b7e;          /* assez foncé pour un bon contraste sur fond blanc */
-    --bordure: #dfe4ec;
-    --rouge: #b42318;  --rouge-clair: #fdecea;
-    --orange: #8a5300; --orange-clair: #fff4e0;
-    --vert: #198754;   --vert-clair: #e8f3ee;
-    --rayon: 12px;
-    --ombre: 0 1px 2px rgba(16, 24, 40, .05);
+    /* Couleur principale : bleu GSB */
+    --bleu: #3267ae;
+    --bleu-fonce: #24508c;
+    --bleu-nuit: #1b335e;        /* menu latéral, panneau de connexion */
+    --bleu-pale: #eaf1fb;        /* fonds teintés, élément actif */
+
+    /* Neutres */
+    --fond: #f4f5f8;             /* fond de page */
+    --surface: #ffffff;          /* cartes */
+    --texte: #1d2433;
+    --gris: #5b6577;             /* texte secondaire (contraste suffisant sur blanc) */
+    --gris-clair: #8a93a3;
+    --bordure: #e3e6ec;
+    --survol: #f7f8fa;
+
+    /* Couleurs d'état (pastel + texte foncé, comme des pastilles) */
+    --gris-etat: #eef0f3;    --gris-etat-texte: #4a5363;
+    --orange: #8f5400;       --orange-clair: #fff1dc;   --orange-vif: #e39b16;
+    --vert: #18794e;         --vert-clair: #e3f5ec;
+    --rouge: #b42318;        --rouge-clair: #fdeceb;
+
+    /* Formes */
+    --rayon: 10px;
+    --rayon-petit: 6px;
+    --ombre: 0 1px 2px rgba(23, 32, 51, .04), 0 2px 8px rgba(23, 32, 51, .06);
+    --largeur-menu: 248px;
+
+    --police: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* ---------------------------------------------------------------------
+   2. Police Source Sans 3 (licence libre OFL), hébergée dans public/fonts :
+   aucune requête vers Google, donc aucune adresse IP transmise à un tiers (RGPD).
+   --------------------------------------------------------------------- */
+@font-face { font-family: "Source Sans 3"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/source-sans-3-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/source-sans-3-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/source-sans-3-latin-700-normal.woff2") format("woff2"); }
+
+/* ---------------------------------------------------------------------
+   3. Base
+   --------------------------------------------------------------------- */
 * { box-sizing: border-box; }
 
 body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--police);
     font-size: 15px;
+    line-height: 1.45;
     color: var(--texte);
     background: var(--fond);
 }
 
 a { color: var(--bleu); }
-h1, h2 { margin: 0 0 .5rem; }
-h1 { font-size: 1.6rem; }
-h2 { font-size: 1.1rem; }
+h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.2; }
+h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 1.1rem; font-weight: 700; }
+h3 { font-size: .95rem; font-weight: 700; margin: 1.25rem 0 .6rem; }
 
-/* ---------- Boutons, alertes, cartes, badges ---------- */
+.sous-titre, .note { color: var(--gris); font-size: .9rem; }
+.discret { color: var(--gris); font-size: .9rem; }
+.date-jour { color: var(--gris); font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 .25rem; }
+.titre-section { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--gris); margin: 1.75rem 0 .75rem; }
+.fil { color: var(--gris); font-size: .85rem; margin: 0 0 .3rem; }
+.fil a { color: var(--gris); }
+
+/* ---------------------------------------------------------------------
+   4. Mise en page : menu latéral fixe à gauche + zone principale
+   --------------------------------------------------------------------- */
+.application {
+    display: flex; min-height: 100vh;
+    /* Bande bleu nuit peinte sur toute la hauteur, derrière le menu (même si la page est longue) */
+    background: linear-gradient(to right, var(--bleu-nuit) var(--largeur-menu), var(--fond) 0);
+}
+
+.barre-laterale {
+    position: sticky; top: 0; height: 100vh; align-self: flex-start;   /* le menu reste visible au défilement */
+    width: var(--largeur-menu); flex-shrink: 0;
+    display: flex; flex-direction: column;
+    background: var(--bleu-nuit); color: #fff;
+    padding: 1.25rem .9rem;
+}
+
+.marque {
+    display: inline-flex; align-items: center; gap: .6rem;
+    font-weight: 700; font-size: 1.1rem; color: inherit; text-decoration: none;
+}
+.marque img { height: 34px; border-radius: var(--rayon-petit); background: #fff; padding: 2px; }
+.barre-laterale .marque { padding: 0 .5rem; margin-bottom: 2rem; }
+
+.menu { display: flex; flex-direction: column; gap: .2rem; }
+.menu-titre { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: rgba(255, 255, 255, .5); margin: 0 0 .4rem .7rem; }
+.menu a {
+    display: flex; align-items: center; gap: .7rem;
+    padding: .6rem .7rem; border-radius: var(--rayon-petit);
+    color: rgba(255, 255, 255, .78); text-decoration: none; font-weight: 600;
+}
+.menu a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.menu a.actif { background: #fff; color: var(--bleu-nuit); }
+.menu .icone { width: 18px; height: 18px; }
+
+.profil {
+    margin-top: auto;
+    display: flex; align-items: center; gap: .6rem;
+    padding: .8rem .5rem 0; border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.profil form { margin: 0 0 0 auto; }
+.avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: var(--bleu-pale); color: var(--bleu-nuit); font-weight: 700; font-size: .8rem;
+}
+.identite { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.identite strong { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.identite small { color: rgba(255, 255, 255, .6); font-size: .75rem; }
+.bouton-icone {
+    display: grid; place-items: center; width: 34px; height: 34px;
+    border: 0; border-radius: var(--rayon-petit); cursor: pointer;
+    background: rgba(255, 255, 255, .08); color: #fff;
+}
+.bouton-icone:hover { background: rgba(255, 255, 255, .18); }
+
+.zone-principale { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.contenu { width: 100%; max-width: 1180px; margin: 0 auto; padding: 2rem 2.5rem; flex: 1; }
+.pied { text-align: center; color: var(--gris-clair); font-size: .8rem; padding: 1.5rem; }
+
+.entete-page { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.5rem; }
+
+/* ---------------------------------------------------------------------
+   5. Composants : boutons, champs, alertes
+   --------------------------------------------------------------------- */
 .bouton {
-    display: inline-block;
-    padding: .6rem 1rem;
-    border-radius: 8px;
-    border: 1px solid var(--bleu);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    padding: .55rem 1rem; border-radius: var(--rayon-petit);
+    border: 1px solid transparent;
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background .15s, border-color .15s;
 }
 .bouton-plein   { background: var(--bleu); color: #fff; }
-.bouton-plein:hover { background: var(--bleu-nuit); border-color: var(--bleu-nuit); }
-.bouton-contour { background: #fff; color: var(--texte); border-color: var(--bordure); }
+.bouton-plein:hover { background: var(--bleu-fonce); }
+.bouton-contour { background: var(--surface); color: var(--texte); border-color: var(--bordure); }
+.bouton-contour:hover { background: var(--survol); border-color: #cdd2db; }
+.bouton-danger  { background: var(--surface); color: var(--rouge); border-color: #f2c4bf; }
+.bouton-danger:hover { background: var(--rouge-clair); }
+.bouton-petit   { padding: .35rem .75rem; font-size: .875rem; }
+.actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }
 
-.alerte { padding: .7rem 1rem; border-radius: 8px; margin: 0 0 1rem; }
+input[type=text], input[type=password], input[type=date], select {
+    font: inherit; color: var(--texte);
+    padding: .5rem .7rem; min-height: 38px;
+    border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface);
+}
+input:focus, select:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 3px var(--bleu-pale); }
+input:disabled { background: var(--fond); color: var(--gris); }
+.champ-erreur { border-color: var(--rouge) !important; background: var(--rouge-clair) !important; }
+.texte-erreur { display: block; color: var(--rouge); font-size: .8rem; margin-top: .25rem; }
+
+.alerte { padding: .75rem 1rem; border-radius: var(--rayon-petit); margin: 0 0 1.25rem; font-weight: 600; }
 .alerte-erreur { background: var(--rouge-clair); color: var(--rouge); }
 .alerte-info   { background: var(--orange-clair); color: var(--orange); }
 .alerte-succes { background: var(--vert-clair); color: var(--vert); }
 
+/* ---------------------------------------------------------------------
+   6. Cartes, badges, icônes
+   --------------------------------------------------------------------- */
 .carte {
-    background: #fff;
-    border: 1px solid var(--bordure);
-    border-radius: var(--rayon);
-    padding: 1.25rem;
-    margin-bottom: 1.25rem;
-    box-shadow: var(--ombre);
+    background: var(--surface); border-radius: var(--rayon);
+    box-shadow: var(--ombre); padding: 1.5rem; margin-bottom: 1.5rem;
 }
+.carte-entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .75rem; }
+.carte-entete h2 { margin: 0; }
 
-/* Couleur d'un badge selon l'état de la fiche (code couleur des maquettes) */
-.badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
-.badge-CR { background: #eceff3; color: #4a5568; }
+/* Pastilles d'état : fond pastel, texte foncé, petite icône */
+.badge {
+    display: inline-flex; align-items: center; gap: .35rem;
+    padding: .2rem .6rem; border-radius: 999px;
+    font-size: .8rem; font-weight: 600; line-height: 1.3;
+}
+.badge .icone { width: .95em; height: .95em; }
+.badge-CR { background: var(--gris-etat); color: var(--gris-etat-texte); }
 .badge-CL { background: var(--orange-clair); color: var(--orange); }
-.badge-VA { background: var(--bleu-clair); color: var(--bleu); }
+.badge-VA { background: var(--bleu-pale); color: var(--bleu-fonce); }
 .badge-RB { background: var(--vert-clair); color: var(--vert); }
+.badge-refuse { background: var(--rouge-clair); color: var(--rouge); margin-right: .4rem; }
 
-/* ---------- Tableaux ---------- */
+.icone { width: 1.1em; height: 1.1em; flex-shrink: 0; vertical-align: -0.18em; }
+.code {
+    display: inline-block; min-width: 2.6rem; text-align: center;
+    background: var(--bleu-pale); color: var(--bleu-fonce);
+    font-size: .72rem; font-weight: 700; padding: .15rem .4rem; border-radius: 4px; margin-right: .4rem;
+}
+.lien-fleche { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; text-decoration: none; }
+.lien-fleche:hover { text-decoration: underline; }
+
+/* Rappel discret : une ligne avec un liseré à gauche */
+.rappel {
+    display: flex; gap: .6rem; align-items: flex-start;
+    background: var(--surface); border-left: 4px solid var(--orange-vif);
+    border-radius: var(--rayon-petit); box-shadow: var(--ombre);
+    padding: .7rem 1rem; margin: 0 0 1.5rem; font-size: .92rem;
+}
+.rappel .icone { color: var(--orange-vif); margin-top: .15rem; }
+
+/* ---------------------------------------------------------------------
+   7. Tableaux
+   --------------------------------------------------------------------- */
 .tableau { width: 100%; border-collapse: collapse; }
 .tableau th {
-    text-align: left; font-size: .75rem; text-transform: uppercase;
-    color: var(--gris); padding: .5rem; border-bottom: 1px solid var(--bordure);
+    text-align: left; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--gris); padding: .6rem .75rem; border-bottom: 1px solid var(--bordure);
 }
-.tableau td { padding: .7rem .5rem; border-bottom: 1px solid var(--bordure); }
+.tableau td { padding: .8rem .75rem; border-bottom: 1px solid var(--bordure); }
+.tableau tbody tr:last-child td { border-bottom: 0; }
+.tableau tbody tr:hover { background: var(--survol); }
 .tableau .nombre { text-align: right; }
+.tableau form { margin: 0; }
+.refuse td { text-decoration: line-through; color: var(--gris-clair); }   /* frais refusés barrés */
 
-/* ---------- Page de connexion (écran partagé) ---------- */
+/* ---------------------------------------------------------------------
+   8. Page de connexion (écran partagé)
+   --------------------------------------------------------------------- */
 .connexion { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
-
 .connexion-visuel {
-    background: var(--bleu-nuit);
-    color: #fff;
-    padding: 2.5rem;
+    background: var(--bleu-nuit); color: #fff; padding: 2.5rem 3rem;
     display: flex; flex-direction: column; justify-content: space-between;
 }
-.connexion-visuel h1 { font-size: 2rem; max-width: 22ch; }
-.connexion-visuel p  { opacity: .8; max-width: 45ch; }
+.connexion-visuel h1 { font-size: 2.2rem; max-width: 20ch; }
+.connexion-visuel p { opacity: .8; max-width: 45ch; font-size: 1.05rem; }
 .etapes { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
-.etapes li { background: rgba(255,255,255,.12); padding: .2rem .6rem; border-radius: 999px; font-size: .8rem; }
+.etapes li { background: rgba(255, 255, 255, .12); padding: .25rem .7rem; border-radius: 999px; font-size: .85rem; }
 
-.connexion-formulaire { display: flex; align-items: center; justify-content: center; padding: 2rem; }
-.connexion-formulaire .carte { width: 100%; max-width: 360px; }
-.connexion-formulaire label { display: block; font-weight: 600; font-size: .85rem; margin: .8rem 0 .3rem; }
-.connexion-formulaire input {
-    width: 100%; padding: .6rem .7rem; font: inherit;
-    border: 1px solid var(--bordure); border-radius: 8px;
-}
-.connexion-formulaire input:focus { outline: 2px solid var(--bleu-clair); border-color: var(--bleu); }
-.connexion-formulaire .bouton { width: 100%; margin-top: 1.2rem; }
-.sous-titre, .note { color: var(--gris); font-size: .85rem; }
+.connexion-formulaire { display: flex; align-items: center; justify-content: center; padding: 2rem; background: var(--fond); }
+.connexion-formulaire .carte { width: 100%; max-width: 380px; padding: 2rem; }
+.connexion-formulaire label { display: block; font-weight: 600; font-size: .9rem; margin: 1rem 0 .35rem; }
+.connexion-formulaire input { width: 100%; }
+.connexion-formulaire .bouton { width: 100%; margin-top: 1.5rem; padding: .7rem; }
 .note { text-align: center; margin-bottom: 0; }
 
-.marque {
-    display: inline-flex; align-items: center; gap: .5rem;
-    font-weight: 700; color: inherit; text-decoration: none;
+/* ---------------------------------------------------------------------
+   9. Accueil (visiteur et comptable)
+   --------------------------------------------------------------------- */
+/* Grande bannière d'accueil : dégradé bleu GSB, texte blanc, illustration SVG à droite */
+.banniere {
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: 1fr 340px; gap: 1rem; align-items: center;
+    min-height: 250px; padding: 2rem 2.5rem; margin-bottom: 1.75rem;
+    border-radius: 14px; color: #fff;
+    background:
+        radial-gradient(circle at 85% 0%, rgba(255, 255, 255, .14), transparent 45%),
+        linear-gradient(120deg, var(--bleu-nuit) 0%, var(--bleu) 65%, #4f86cf 100%);
+    box-shadow: 0 10px 30px rgba(27, 51, 94, .25);
 }
-.marque img { height: 32px; border-radius: 6px; background: #fff; }
-
-/* ---------- Pages connectées : barre du haut + contenu ---------- */
-.barre {
-    display: flex; justify-content: space-between; align-items: center;
-    background: #fff; border-bottom: 1px solid var(--bordure);
-    padding: .6rem 2rem;
+.banniere h1 { font-size: 2.3rem; margin: 0; color: #fff; }
+.banniere .date-jour { color: rgba(255, 255, 255, .75); }
+.banniere-sous-titre { font-size: 1.05rem; margin: .35rem 0 1.25rem; color: rgba(255, 255, 255, .85); }
+.banniere-statut { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 1.25rem; color: rgba(255, 255, 255, .9); }
+.banniere-statut strong { color: #fff; }
+.pastille-mois {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: rgba(255, 255, 255, .16); padding: .25rem .75rem; border-radius: 999px;
+    font-weight: 700; font-size: .85rem; color: #fff;
 }
-.barre-gauche, .barre-droite { display: flex; align-items: center; gap: 1.25rem; }
-.barre form { margin: 0; }
-.menu { display: flex; gap: .3rem; }
-.menu a { padding: .4rem .7rem; border-radius: 6px; color: var(--texte); text-decoration: none; }
-.menu a.actif, .menu a:hover { background: var(--bleu-clair); color: var(--bleu); }
-.avatar {
-    width: 34px; height: 34px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: var(--bleu-clair); color: var(--bleu); font-weight: 700; font-size: .8rem;
-}
-.identite { display: flex; flex-direction: column; line-height: 1.2; }
-.identite small { color: var(--gris); }
+.banniere-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.banniere-illustration { width: 100%; max-width: 340px; height: auto; justify-self: end; }
 
-.contenu { max-width: 1100px; margin: 0 auto; padding: 2rem; }
-.entete-page { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem; }
-.date-jour { color: var(--gris); margin: 0 0 .2rem; }
-.pied { text-align: center; color: var(--gris); font-size: .8rem; padding: 2rem; }
+/* Boutons posés sur la bannière colorée */
+.bouton-blanc { background: #fff; color: var(--bleu-nuit); }
+.bouton-blanc:hover { background: var(--bleu-pale); }
+.bouton-transparent { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .35); }
+.bouton-transparent:hover { background: rgba(255, 255, 255, .22); }
+.banniere a:focus-visible { outline-color: #fff; }
 
-.compteurs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-.compteur { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
-.compteur strong { font-size: 1.8rem; }
+/* Cartes de synthèse (KPI) */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.kpi { display: flex; flex-direction: column; gap: .15rem; margin: 0; padding: 1.25rem; }
+.kpi small { color: var(--gris); font-weight: 600; font-size: .85rem; }
+.kpi strong { font-size: 1.6rem; font-weight: 700; letter-spacing: -.01em; }
+.kpi-detail { color: var(--gris); font-size: .8rem; }
+.kpi-icone { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; margin-bottom: .6rem; }
+.kpi-icone .icone { width: 20px; height: 20px; }
+.kpi-bleu   { background: var(--bleu-pale);    color: var(--bleu); }
+.kpi-orange { background: var(--orange-clair); color: var(--orange); }
+.kpi-vert   { background: var(--vert-clair);   color: var(--vert); }
+
+/* Compteurs du comptable */
+.compteurs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.compteur { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; margin: 0; }
+.compteur strong { font-size: 2rem; }
 .compteur small { color: var(--gris); }
 
-/* ---------- Page d'erreur ---------- */
-.page-centree { min-height: 100vh; display: grid; place-items: center; padding: 2rem; }
-.erreur { text-align: center; max-width: 480px; margin: 2rem auto; }
-.code-erreur { font-size: 3rem; font-weight: 800; color: var(--bleu); margin: 0; }
+/* ---------------------------------------------------------------------
+   10. UC2 — Saisie de la fiche du mois
+   --------------------------------------------------------------------- */
+.grille-saisie { display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem; align-items: start; }
+.etat-fiche { display: inline-flex; align-items: center; gap: .5rem; }
+.etat-fiche small { color: var(--gris); }
+.champ-quantite { width: 100px; text-align: right; }
 
-/* ---------- Écrans étroits ---------- */
-@media (max-width: 800px) {
-    .connexion { grid-template-columns: 1fr; }
-    .connexion-visuel { display: none; }
-    .barre { flex-wrap: wrap; gap: .5rem; padding: .6rem 1rem; }
-    .compteurs { grid-template-columns: repeat(2, 1fr); }
-}
-
-/* =====================================================================
-   UC2 — Saisie de la fiche du mois
-   ===================================================================== */
-h3 { font-size: .95rem; margin: 1.25rem 0 .6rem; }
-.fil { color: var(--gris); font-size: .85rem; margin: 0 0 .3rem; }
-.grille-saisie { display: grid; grid-template-columns: 1fr 300px; gap: 1.25rem; align-items: start; }
-.code { display: inline-block; background: var(--bleu-clair); color: var(--bleu); font-size: .75rem; font-weight: 700; padding: .1rem .4rem; border-radius: 4px; }
-
-input[type=text], input[type=date] {
-    padding: .5rem .6rem; font: inherit;
-    border: 1px solid var(--bordure); border-radius: 8px; background: #fff;
-}
-input:disabled { background: var(--fond); color: var(--gris); }
-.champ-quantite { width: 90px; text-align: right; }
-.champ-erreur { border-color: var(--rouge) !important; background: var(--rouge-clair) !important; }
-.texte-erreur { display: block; color: var(--rouge); font-size: .8rem; margin-top: .25rem; }
-
-.actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
-.tableau form { margin: 0; }
-.bouton-danger { background: #fff; color: var(--rouge); border-color: #f1c0bb; padding: .3rem .7rem; font-size: .85rem; }
-.bouton-danger:hover { background: var(--rouge-clair); }
-.refuse td { text-decoration: line-through; color: var(--gris); }   /* lignes refusées barrées */
-
-.ajout-hf { border-top: 1px solid var(--bordure); margin-top: 1rem; }
+.ajout-hf { border-top: 1px solid var(--bordure); margin-top: 1.25rem; }
 .champs-hf { display: grid; grid-template-columns: 170px 1fr 140px; gap: .8rem; }
 .champs-hf label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
 .champs-hf label small { font-weight: 400; color: var(--gris); }
 .champs-hf input { width: 100%; }
 
+.recap { position: sticky; top: 1.5rem; }
 .recap p { display: flex; justify-content: space-between; margin: .5rem 0; color: var(--gris); }
 .recap p strong { color: var(--texte); }
-.recap .total { border-top: 1px solid var(--bordure); padding-top: .8rem; margin-top: .8rem; color: var(--texte); font-weight: 600; }
-.recap .total strong { font-size: 1.3rem; color: var(--bleu-nuit); }
+.recap .total { border-top: 1px solid var(--bordure); padding-top: .9rem; margin-top: .9rem; color: var(--texte); font-weight: 600; }
+.recap .total strong { font-size: 1.4rem; color: var(--bleu-nuit); }
 .recap small { color: var(--gris); display: block; margin-top: .6rem; }
 
-@media (max-width: 900px) {
-    .grille-saisie { grid-template-columns: 1fr; }
-    .champs-hf { grid-template-columns: 1fr; }
+/* ---------------------------------------------------------------------
+   11. UC3 — Consulter mes fiches
+   --------------------------------------------------------------------- */
+.grille-consultation { display: grid; grid-template-columns: 290px 1fr; gap: 1.5rem; align-items: start; margin-top: 1rem; }
+
+.filtres { display: grid; grid-template-columns: auto 1fr; gap: .5rem .6rem; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.filtres label { font-size: .85rem; font-weight: 600; color: var(--gris); }
+.filtres-actions { grid-column: 1 / -1; display: flex; gap: .5rem; }
+
+.liste-mois { padding: 1.25rem; }
+.liste-mois ul { list-style: none; padding: 0; margin: 0; }
+.liste-mois li a {
+    display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+    padding: .55rem .65rem; border-radius: var(--rayon-petit);
+    color: var(--texte); text-decoration: none; font-size: .95rem;
 }
+.liste-mois li a:hover { background: var(--survol); }
+.liste-mois li a.actif { background: var(--bleu-pale); color: var(--bleu-nuit); font-weight: 700; box-shadow: inset 3px 0 0 var(--bleu); }
+.liste-mois li a span, .liste-mois .badge { white-space: nowrap; }
+.liste-mois .titre-section { margin: 1rem 0 .4rem; }
+.note-liste { font-size: .8rem; margin: .8rem 0 0; }
 
+.infos-fiche { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin: 1rem 0; }
+.infos-fiche > div { background: var(--fond); border-radius: var(--rayon-petit); padding: .8rem 1rem; display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
+.infos-fiche small { color: var(--gris); font-size: .78rem; font-weight: 600; }
+.infos-fiche strong { font-size: 1.15rem; }
+.infos-fiche .info-montant { background: var(--bleu-pale); }
+.infos-fiche .info-montant strong { font-size: 1.4rem; color: var(--bleu-nuit); }
 
-/* =====================================================================
-   Accueil — hiérarchie, cartes de synthèse, icônes, accessibilité
-   ===================================================================== */
-
-/* Icônes SVG : taille du texte, alignées avec lui */
-.icone { width: 1.1em; height: 1.1em; flex-shrink: 0; vertical-align: -0.18em; }
-.bouton, .menu a, .badge, .lien-fleche, .sur-titre { display: inline-flex; align-items: center; gap: .4rem; }
-.badge .icone { width: .95em; height: .95em; }
-
-/* Focus clavier bien visible (accessibilité) : seulement à la navigation au clavier */
-a:focus-visible, button:focus-visible, input:focus-visible {
-    outline: 3px solid var(--bleu); outline-offset: 2px; border-radius: 6px;
+/* Frise du cycle de vie : CR → CL → VA → RB */
+.frise { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; list-style: none; padding: 0; margin: 0; }
+.frise li {
+    display: flex; flex-direction: column; justify-content: center; min-height: 48px;
+    padding: .5rem; text-align: center; font-size: .85rem; font-weight: 600;
+    background: var(--fond); color: var(--gris-clair); border-radius: var(--rayon-petit);
 }
+.frise li.faite    { background: var(--bleu-pale); color: var(--bleu); }
+.frise li.actuelle { background: var(--bleu); color: #fff; }
+.frise li small { font-weight: 400; opacity: .85; font-size: .75rem; }
 
-.discret { color: var(--gris); font-size: .9rem; }
-.titre-section { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); margin: 1.5rem 0 .75rem; }
-.bouton-petit { padding: .35rem .75rem; font-size: .85rem; }
+/* ---------------------------------------------------------------------
+   12. Page d'erreur, accessibilité, écrans étroits
+   --------------------------------------------------------------------- */
+.page-centree { min-height: 100vh; display: grid; place-items: center; padding: 2rem; }
+.erreur { text-align: center; max-width: 480px; margin: 2rem auto; }
+.code-erreur { font-size: 3rem; font-weight: 700; color: var(--bleu); margin: 0; }
 
-/* 1. Bienvenue + carte d'action */
-.accueil-haut { display: grid; grid-template-columns: 1fr 340px; gap: 1.25rem; align-items: center; }
-.accueil-haut h1 { font-size: 2rem; margin: 0; }
-.accueil-haut .sous-titre { font-size: 1rem; margin: .3rem 0 0; }
-.date-jour { text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
-.carte-action { margin: 0; border-left: 4px solid var(--bleu); }
-.carte-action h2 { margin: .4rem 0 .2rem; }
-.carte-action p { margin: 0 0 .9rem; color: var(--gris); }
-.sur-titre { color: var(--bleu); font-weight: 600; font-size: .85rem; margin: 0 !important; }
+/* Contour bien visible à la navigation au clavier uniquement */
+a:focus-visible, button:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; border-radius: var(--rayon-petit); }
+.barre-laterale a:focus-visible, .barre-laterale button:focus-visible { outline-color: #fff; }
 
-/* 2. Cartes de synthèse (KPI) */
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
-.kpi { display: flex; flex-direction: column; gap: .2rem; margin: 0; }
-.kpi small { color: var(--gris); font-weight: 600; }
-.kpi strong { font-size: 1.45rem; color: var(--texte); }
-.kpi-detail { color: var(--gris); font-size: .8rem; }
-.kpi-icone { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; margin-bottom: .4rem; }
-.kpi-icone .icone { width: 20px; height: 20px; }
-.kpi-bleu   { background: var(--bleu-clair);   color: var(--bleu); }
-.kpi-orange { background: var(--orange-clair); color: var(--orange); }
-.kpi-vert   { background: var(--vert-clair);   color: var(--vert); }
+/* Une colonne de grille ne rétrécit pas sous la largeur de son contenu sans min-width: 0
+   (sinon la page déborde à droite sur téléphone). */
+.grille-consultation > *, .grille-saisie > *, .infos-fiche > *, .kpis > *, .banniere > * { min-width: 0; }
 
-/* 3. Rappel discret : une ligne avec liseré, au lieu d'un gros bandeau */
-.rappel {
-    display: flex; gap: .6rem; align-items: flex-start;
-    background: #fff; border: 1px solid var(--bordure); border-left: 4px solid var(--orange);
-    border-radius: 8px; padding: .65rem .9rem; margin: 0 0 1.25rem;
-    color: var(--texte); font-size: .9rem;
-}
-.rappel .icone { color: var(--orange); margin-top: .1rem; }
-
-/* 4. Tableau des fiches */
-.carte-entete { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
-.carte-entete h2 { margin: 0; }
-.lien-fleche { font-weight: 600; text-decoration: none; }
-.lien-fleche:hover { text-decoration: underline; }
-.tableau tbody tr:hover { background: #f8fafd; }
-.etat-fiche { display: inline-flex; align-items: center; gap: .5rem; }
-.etat-fiche small { color: var(--gris); }
-
-/* Écrans moyens */
+/* Tablette : le menu latéral devient une barre en haut */
 @media (max-width: 1000px) {
-    .accueil-haut { grid-template-columns: 1fr; }
-    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .application { flex-direction: column; background: var(--fond); }
+    .barre-laterale {
+        position: sticky; z-index: 10; width: 100%; height: auto;
+        flex-direction: row; align-items: center; gap: 1rem; padding: .6rem 1rem;
+    }
+    .barre-laterale .marque { margin: 0; padding: 0; }
+    .menu { flex-direction: row; }
+    .menu-titre { display: none; }
+    .profil { margin: 0 0 0 auto; padding: 0; border: 0; }
+    .contenu { padding: 1.5rem; }
+    .grille-saisie, .grille-consultation { grid-template-columns: 1fr; }
+    .banniere { grid-template-columns: 1fr 240px; padding: 1.75rem; }
+    .kpis, .compteurs { grid-template-columns: repeat(2, 1fr); }
+    .recap { position: static; }
 }
 
-/* Téléphone : chaque ligne du tableau devient une petite carte,
-   l'intitulé de colonne est repris depuis l'attribut data-label */
+/* Téléphone */
 @media (max-width: 640px) {
+    .barre-laterale .marque span, .identite, .menu a span { display: none; }   /* icônes seules */
+    .menu a { padding: .55rem; }
     .contenu { padding: 1rem; }
-    .kpis { grid-template-columns: 1fr; }
-    .menu a { font-size: 0; gap: 0; padding: .5rem; }      /* menu : icônes seules */
-    .menu a .icone { font-size: 1rem; width: 20px; height: 20px; }
-    .identite { display: none; }
+    .banniere { grid-template-columns: 1fr; padding: 1.5rem; min-height: 0; }
+    .banniere h1 { font-size: 1.9rem; }
+    .banniere-illustration { display: none; }   /* décoratif : masqué sur petit écran */
+    .kpis, .compteurs, .champs-hf { grid-template-columns: 1fr; }
+    .infos-fiche { grid-template-columns: repeat(2, 1fr); }
+    .frise { grid-template-columns: repeat(2, 1fr); }
+    .connexion { grid-template-columns: 1fr; }
+    .connexion-visuel { display: none; }
+
+    /* Chaque ligne de tableau devient une petite carte ; l'intitulé vient de data-label */
     .tableau-adaptatif thead { display: none; }
-    .tableau-adaptatif tr { display: block; border: 1px solid var(--bordure); border-radius: 10px; padding: .4rem .8rem; margin-bottom: .7rem; }
-    .tableau-adaptatif td { display: flex; justify-content: space-between; align-items: center; border: 0; padding: .35rem 0; text-align: right; }
+    .tableau-adaptatif tr { display: block; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: .4rem .8rem; margin-bottom: .7rem; }
+    .tableau-adaptatif td { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border: 0; padding: .35rem 0; text-align: right; }
     .tableau-adaptatif td::before { content: attr(data-label); color: var(--gris); font-size: .8rem; text-align: left; }
 }
-
-
-/* =====================================================================
-   Thème coloré : barre bleu nuit, bandeau en dégradé, cartes à liseré
-   ===================================================================== */
-:root { --degrade: linear-gradient(135deg, #1e3a6b 0%, #3267ae 100%); }
-
-/* Barre de navigation bleu nuit */
-.barre { background: var(--bleu-nuit); border-bottom: 0; box-shadow: 0 2px 8px rgba(16, 24, 40, .15); }
-.barre .marque { color: #fff; }
-.menu a { color: rgba(255, 255, 255, .8); }
-.menu a:hover, .menu a.actif { background: rgba(255, 255, 255, .15); color: #fff; }
-.identite strong { color: #fff; }
-.identite small { color: rgba(255, 255, 255, .7); }
-.avatar { background: #fff; color: var(--bleu-nuit); }
-.barre .bouton-contour { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .4); }
-.barre .bouton-contour:hover { background: rgba(255, 255, 255, .12); }
-.barre a:focus-visible, .barre button:focus-visible { outline-color: #fff; }
-
-/* Bandeau de bienvenue en dégradé bleu */
-.accueil-haut, .bandeau {
-    background: var(--degrade); color: #fff;
-    border-radius: var(--rayon); padding: 1.75rem 2rem;
-    box-shadow: 0 6px 18px rgba(30, 58, 107, .25);
-}
-.bandeau { margin-bottom: 1.25rem; }
-.accueil-haut .date-jour, .bandeau .date-jour { color: rgba(255, 255, 255, .75); }
-.accueil-haut .sous-titre { color: rgba(255, 255, 255, .85); }
-.carte-action { border-left: 0; box-shadow: 0 4px 14px rgba(16, 24, 40, .18); }
-
-/* Cartes de synthèse : liseré de couleur en haut */
-.kpi { border-top: 4px solid var(--bleu); }
-.kpi-carte-orange { border-top-color: #d98e04; }
-.kpi-carte-vert   { border-top-color: var(--vert); }
-.compteur { border-top: 4px solid var(--bordure); }
-
-/* En-têtes de tableaux teintés */
-.tableau th { background: var(--bleu-clair); color: var(--bleu-nuit); border-bottom: 0; }
-.tableau th:first-child { border-radius: 8px 0 0 8px; }
-.tableau th:last-child  { border-radius: 0 8px 8px 0; }
-
-/* Titres de cartes et sections en bleu nuit */
-.carte h2 { color: var(--bleu-nuit); }
-.titre-section { color: var(--bleu-nuit); }
-
-/* Pied de page */
-.pied { color: var(--gris); }
-
-@media (max-width: 640px) {
-    .accueil-haut, .bandeau { padding: 1.25rem; }
-    .menu a { color: #fff; }
-}
-
-/* Compteurs du comptable : liseré de la couleur de l'état (CR, CL, VA, RB) */
-.compteurs .compteur:nth-child(1) { border-top-color: #94a3b8; }
-.compteurs .compteur:nth-child(2) { border-top-color: #d98e04; }
-.compteurs .compteur:nth-child(3) { border-top-color: var(--bleu); }
-.compteurs .compteur:nth-child(4) { border-top-color: var(--vert); }

@@ -7,21 +7,24 @@ $libellesEtats = ['CR' => 'Saisie en cours', 'CL' => 'Clôturées à valider',
                   'VA' => 'Validées / mises en paiement', 'RB' => 'Remboursées'];
 $jour = (int) date('d');
 ?>
-<div class="entete-page bandeau">
-    <div>
+<!-- Bannière d'accueil : bienvenue + campagne de validation -->
+<section class="banniere">
+    <div class="banniere-texte">
         <p class="date-jour"><?= e(formatDateLongue()) ?></p>
         <h1>Bonjour <?= e($_SESSION['prenom']) ?></h1>
+        <p class="banniere-sous-titre">Suivez la validation et le paiement des fiches de frais des visiteurs.</p>
+        <p class="banniere-statut">
+            <span class="pastille-mois"><?= icone('calendrier') ?> Campagne de validation</span>
+            <?php if ($jour >= 10 && $jour <= 20): ?>
+                En cours, jusqu'au 20 du mois.
+            <?php else: ?>
+                Prochaine campagne : du 10 au 20 du mois.
+            <?php endif; ?>
+        </p>
     </div>
-</div>
 
-<p class="rappel">
-    <?= icone('info') ?>
-    <?php if ($jour >= 10 && $jour <= 20): ?>
-        Campagne de validation en cours (du 10 au 20 du mois).
-    <?php else: ?>
-        Prochaine campagne de validation : du 10 au 20 du mois.
-    <?php endif; ?>
-</p>
+    <?php require __DIR__ . '/layout/v_illustrationFrais.php'; ?>
+</section>
 
 <div class="compteurs">
     <?php foreach ($libellesEtats as $code => $libelle): ?>

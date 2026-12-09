@@ -3,7 +3,7 @@
  * Vue : accueil du visiteur (maquette écran 2).
  *
  * Ordre de lecture voulu, du plus important au moins important :
- *   1. bienvenue + action principale (saisir les frais du mois)
+ *   1. bannière : bienvenue + situation du mois + action principale
  *   2. vue d'ensemble chiffrée (4 cartes)
  *   3. rappel administratif (seulement quand il est utile)
  *   4. dernières fiches
@@ -12,32 +12,38 @@
  *             $dernierRembours (array|false), $fiches, $afficherRappel
  */
 $nomMois = formatMois($moisCourant);
-$moisEnMinuscules = mb_strtolower($nomMois);
 ?>
 
-<!-- ============ 1. Bienvenue + action principale ============ -->
-<section class="accueil-haut">
-    <div>
+<!-- ============ 1. Bannière d'accueil : bienvenue + action principale ============ -->
+<section class="banniere">
+    <div class="banniere-texte">
         <p class="date-jour"><?= e(formatDateLongue()) ?></p>
         <h1>Bonjour <?= e($_SESSION['prenom']) ?></h1>
-        <p class="sous-titre">Retrouvez ici le suivi de vos notes de frais.</p>
+        <p class="banniere-sous-titre">Retrouvez ici le suivi de vos notes de frais.</p>
+
+        <!-- Situation de la fiche du mois, puis bouton adapté -->
+        <p class="banniere-statut">
+            <span class="pastille-mois"><?= icone('calendrier') ?> <?= e($nomMois) ?></span>
+            <?php if (!$ficheDuMois): ?>
+                Votre fiche du mois n'est pas encore créée.
+            <?php elseif ($ficheDuMois['idEtat'] === 'CR'): ?>
+                Fiche en cours · total provisoire <strong><?= e(formatMontant($totalDuMois)) ?></strong>
+            <?php else: ?>
+                Fiche du mois : <?= e(mb_strtolower($ficheDuMois['libelleEtat'])) ?>
+            <?php endif; ?>
+        </p>
+
+        <div class="banniere-actions">
+            <?php if (!$ficheDuMois): ?>
+                <a class="bouton bouton-blanc" href="<?= e(url('saisirFrais')) ?>"><?= icone('saisir') ?> Saisir mes frais</a>
+            <?php elseif ($ficheDuMois['idEtat'] === 'CR'): ?>
+                <a class="bouton bouton-blanc" href="<?= e(url('saisirFrais')) ?>"><?= icone('crayon') ?> Continuer la saisie</a>
+            <?php endif; ?>
+            <a class="bouton bouton-transparent" href="<?= e(url('consulterFrais')) ?>"><?= icone('fiches') ?> Mes fiches</a>
+        </div>
     </div>
 
-    <div class="carte carte-action">
-        <p class="sur-titre"><?= icone('calendrier') ?> <?= e($nomMois) ?></p>
-        <?php if (!$ficheDuMois): ?>
-            <h2>Nouvelle note de frais ?</h2>
-            <p>Saisissez vos dépenses du mois de <?= e($moisEnMinuscules) ?>.</p>
-            <a class="bouton bouton-plein" href="<?= e(url('saisirFrais')) ?>"><?= icone('saisir') ?> Saisir mes frais</a>
-        <?php elseif ($ficheDuMois['idEtat'] === 'CR'): ?>
-            <h2>Fiche en cours de saisie</h2>
-            <p>Total provisoire : <strong><?= e(formatMontant($totalDuMois)) ?></strong></p>
-            <a class="bouton bouton-plein" href="<?= e(url('saisirFrais')) ?>"><?= icone('crayon') ?> Continuer la saisie</a>
-        <?php else: ?>
-            <h2>Fiche du mois clôturée</h2>
-            <p><?= badgeEtat($ficheDuMois['idEtat'], $ficheDuMois['libelleEtat']) ?></p>
-        <?php endif; ?>
-    </div>
+    <?php require __DIR__ . '/layout/v_illustrationFrais.php'; ?>
 </section>
 
 <!-- ============ 2. Vue d'ensemble ============ -->
@@ -45,7 +51,7 @@ $moisEnMinuscules = mb_strtolower($nomMois);
 <div class="kpis">
     <div class="carte kpi kpi-carte-bleu">
         <span class="kpi-icone kpi-bleu"><?= icone('crayon') ?></span>
-        <small>Fiche de <?= e($moisEnMinuscules) ?></small>
+        <small>Fiche <?= e(deMois($moisCourant)) ?></small>
         <strong><?= $ficheDuMois ? e(formatMontant($totalDuMois)) : '—' ?></strong>
         <span class="kpi-detail"><?= $ficheDuMois ? 'Total provisoire' : 'Pas encore créée' ?></span>
     </div>
@@ -68,7 +74,7 @@ $moisEnMinuscules = mb_strtolower($nomMois);
         <strong><?= $dernierRembours ? e(formatMontant($dernierRembours['montantValide'])) : '—' ?></strong>
         <span class="kpi-detail">
             <?= $dernierRembours
-                ? 'Fiche de ' . e(mb_strtolower(formatMois($dernierRembours['mois']))) . ' · le ' . e(formatDate($dernierRembours['dateModif']))
+                ? 'Fiche ' . e(deMois($dernierRembours['mois'])) . ' · le ' . e(formatDate($dernierRembours['dateModif']))
                 : 'Aucun remboursement pour le moment' ?>
         </span>
     </div>
