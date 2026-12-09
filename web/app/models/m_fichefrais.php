@@ -292,3 +292,73 @@ function majDateModif(string $idVisiteur, string $mois): void
     );
     $requete->execute([$idVisiteur, $mois]);
 }
+
+// =====================================================================
+// UC3 — Consulter mes fiches de frais
+// =====================================================================
+
+/**
+ * Mois pour lesquels le visiteur a une fiche, à partir de $moisMin (AAAAMM),
+ * du plus récent au plus ancien. Filtres facultatifs : année et état.
+ *
+ * La requête est construite morceau par morceau selon les filtres choisis,
+ * mais les VALEURS passent toujours par des "?" : jamais de concaténation
+ * d'une donnée de l'utilisateur dans le SQL (pas d'injection possible).
+ */
+function getMoisDisponibles(string $idVisiteur, string $moisMin, ?string $annee = null, ?string $idEtat = null): array
+{
+    $sql = 'SELECT mois, idEtat FROM fichefrais WHERE idVisiteur = ? AND mois >= ?';
+    $parametres = [$idVisiteur, $moisMin];
+
+    if ($annee !== null) {
+        $sql .= ' AND LEFT(mois, 4) = ?';
+        $parametres[] = $annee;
+    }
+    if ($idEtat !== null) {
+        $sql .= ' AND idEtat = ?';
+        $parametres[] = $idEtat;
+    }
+    $sql .= ' ORDER BY mois DESC';
+
+    $requete = getPdo()->prepare($sql);
+    $requete->execute($parametres);
+
+    return $requete->fetchAll();
+}
+
+// =====================================================================
+// UC6 — Clôturer les fiches du mois (script lancé par le système)
+// =====================================================================
+
+/**
+ * RG8 : passe à l'état CL toutes les fiches du mois encore en CR,
+ * et met leur date de modification à aujourd'hui (RG11).
+ * Une seule requête UPDATE pour toutes les fiches : rapide et sans boucle.
+ *
+ * @return int  nombre de fiches clôturées
+ */
+function cloturerFichesMois(string $mois): int
+{
+    $requete = getPdo()->prepare(
+        "UPDATE fichefrais SET idEtat = 'CL', dateModif = CURDATE()
+         WHERE mois = ? AND idEtat = 'CR'"
+    );
+    $requete->execute([$mois]);
+
+    return $requete->rowCount();
+}
+
+/** Les fiches d'un mois encore en cours de saisie (pour l'affichage du script). */
+function getFichesEnCoursDuMois(string $mois): array
+{
+    $requete = getPdo()->prepare(
+        "SELECT f.idVisiteur, u.prenom, u.nom
+         FROM fichefrais f
+         INNER JOIN utilisateur u ON u.id = f.idVisiteur
+         WHERE f.mois = ? AND f.idEtat = 'CR'
+         ORDER BY u.nom, u.prenom"
+    );
+    $requete->execute([$mois]);
+
+    return $requete->fetchAll();
+}

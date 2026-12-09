@@ -111,7 +111,8 @@ function formatMontant(float|string|null $montant): string
     if ($montant === null) {
         return '—';
     }
-    return number_format((float) $montant, 2, ',', ' ') . ' €';
+    // Espaces insécables (\u{00A0}) : « 1 988,60 € » ne sera jamais coupé en fin de ligne
+    return number_format((float) $montant, 2, ',', "\u{00A0}") . "\u{00A0}€";
 }
 
 /** Date du jour en toutes lettres : 'Mercredi 9 décembre 2026' (sans extension intl). */
@@ -143,6 +144,7 @@ function icone(string $nom): string
         'calendrier' => '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
         'info'       => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
         'fleche'     => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'sortie'     => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
     ];
     return '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" '
          . 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . ($traces[$nom] ?? '') . '</svg>';
@@ -153,4 +155,20 @@ function badgeEtat(string $idEtat, string $libelle): string
 {
     $icones = ['CR' => 'crayon', 'CL' => 'cadenas', 'VA' => 'horloge', 'RB' => 'valider'];
     return '<span class="badge badge-' . e($idEtat) . '">' . icone($icones[$idEtat] ?? 'info') . e($libelle) . '</span>';
+}
+
+/** Libellés courts des états, pour les listes et les filtres. */
+function libelleCourtEtat(string $idEtat): string
+{
+    return ['CR' => 'En cours', 'CL' => 'Clôturée', 'VA' => 'Validée', 'RB' => 'Remboursée'][$idEtat] ?? $idEtat;
+}
+
+/**
+ * '202610' => "d'octobre 2026", '202611' => 'de novembre 2026'.
+ * Élision devant une voyelle (avril, août, octobre) : « fiche d'octobre ».
+ */
+function deMois(string $mois): string
+{
+    $texte = mb_strtolower(formatMois($mois));
+    return (preg_match('/^[aeiouyàâéèêîôû]/u', $texte) ? "d'" : 'de ') . $texte;
 }
