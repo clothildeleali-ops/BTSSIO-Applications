@@ -1,0 +1,156 @@
+<?php
+/**
+ * Fonctions utilitaires communes à toute l'application.
+ */
+
+/**
+ * Échappe une valeur avant de l'afficher dans du HTML (protection XSS).
+ * Raccourci de htmlspecialchars() vu aux TP08/11/12 : à utiliser sur
+ * TOUTE donnée affichée qui vient de la base ou de l'utilisateur.
+ */
+function e(mixed $valeur): string
+{
+    return htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Construit une URL interne : url('accueil') => index.php?uc=accueil
+ */
+function url(string $uc, string $action = '', array $parametres = []): string
+{
+    $parametres = ['uc' => $uc] + ($action !== '' ? ['action' => $action] : []) + $parametres;
+    return 'index.php?' . http_build_query($parametres);
+}
+
+/**
+ * Redirige vers une autre page puis arrête le script.
+ * Le "exit" est indispensable : sans lui, le code suivant s'exécuterait quand même.
+ */
+function rediriger(string $uc, string $action = ''): never
+{
+    header('Location: ' . url($uc, $action));
+    exit;
+}
+
+/**
+ * Affiche une vue entourée de l'en-tête et du pied de page.
+ *
+ * @param string $vue      nom du fichier dans app/views (sans .php), ex : 'v_connexion'
+ * @param array  $donnees  variables transmises à la vue : ['erreur' => '...'] devient $erreur
+ */
+function afficherVue(string $vue, array $donnees = [], string $titre = 'GSB Frais'): void
+{
+    extract($donnees);   // transforme les clés du tableau en variables
+    require __DIR__ . '/../views/layout/v_entete.php';
+    require __DIR__ . '/../views/' . $vue . '.php';
+    require __DIR__ . '/../views/layout/v_pied.php';
+}
+
+/**
+ * Affiche une page d'erreur (403, 404, 500) puis arrête le script.
+ */
+function afficherErreur(int $codeHttp, string $message): never
+{
+    http_response_code($codeHttp);
+    afficherVue('v_erreur', ['codeHttp' => $codeHttp, 'message' => $message], 'Erreur ' . $codeHttp);
+    exit;
+}
+
+// ---------------------------------------------------------------------
+// Messages "flash" : affichés UNE fois sur la page suivante.
+// Utilisés après une redirection (POST -> redirection -> GET) : on ne peut pas
+// passer de variable à la page suivante, alors on range le message en session.
+// ---------------------------------------------------------------------
+
+/** $type : 'succes' ou 'erreur' */
+function ajouterMessage(string $type, string $texte): void
+{
+    $_SESSION['messages'][] = ['type' => $type, 'texte' => $texte];
+}
+
+/** Renvoie les messages en attente et les efface (ils ne s'affichent qu'une fois). */
+function lireMessages(): array
+{
+    $messages = $_SESSION['messages'] ?? [];
+    unset($_SESSION['messages']);
+    return $messages;
+}
+
+// ---------------------------------------------------------------------
+// Dates, mois et montants (le "mois" GSB est une chaîne AAAAMM)
+// ---------------------------------------------------------------------
+
+/** Mois courant au format AAAAMM, ex : '202612' */
+function getMoisCourant(): string
+{
+    return date('Ym');
+}
+
+/** '202611' => 'Novembre 2026' */
+function formatMois(string $mois): string
+{
+    $noms = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet',
+             'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+    $annee = substr($mois, 0, 4);
+    $numero = (int) substr($mois, 4, 2);
+    return $noms[$numero - 1] . ' ' . $annee;
+}
+
+/** '2026-11-13' => '13/11/2026' */
+function formatDate(?string $dateSql): string
+{
+    if ($dateSql === null || $dateSql === '') {
+        return '—';
+    }
+    return date('d/m/Y', strtotime($dateSql));
+}
+
+/** 1988.6 => '1 988,60 €' (exigence : montants en euros à 2 décimales) */
+function formatMontant(float|string|null $montant): string
+{
+    if ($montant === null) {
+        return '—';
+    }
+    return number_format((float) $montant, 2, ',', ' ') . ' €';
+}
+
+/** Date du jour en toutes lettres : 'Mercredi 9 décembre 2026' (sans extension intl). */
+function formatDateLongue(?DateTimeInterface $date = null): string
+{
+    $date ??= new DateTime();
+    $jours = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+    $mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
+             'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    return $jours[(int) $date->format('w')] . ' ' . $date->format('j') . ' '
+         . $mois[(int) $date->format('n') - 1] . ' ' . $date->format('Y');
+}
+
+// ---------------------------------------------------------------------
+// Icônes : petits dessins SVG intégrés au HTML (aucune bibliothèque externe).
+// aria-hidden : les lecteurs d'écran ignorent l'icône, le texte à côté suffit.
+// ---------------------------------------------------------------------
+function icone(string $nom): string
+{
+    $traces = [
+        'accueil'    => '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+        'saisir'     => '<path d="M12 5v14M5 12h14"/>',
+        'fiches'     => '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+        'valider'    => '<path d="M20 6 9 17l-5-5"/>',
+        'paiement'   => '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>',
+        'crayon'     => '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+        'cadenas'    => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        'horloge'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'calendrier' => '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+        'info'       => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+        'fleche'     => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    ];
+    return '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" '
+         . 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . ($traces[$nom] ?? '') . '</svg>';
+}
+
+/** Badge coloré d'un état de fiche, avec son icône (CR crayon, CL cadenas, VA horloge, RB valider). */
+function badgeEtat(string $idEtat, string $libelle): string
+{
+    $icones = ['CR' => 'crayon', 'CL' => 'cadenas', 'VA' => 'horloge', 'RB' => 'valider'];
+    return '<span class="badge badge-' . e($idEtat) . '">' . icone($icones[$idEtat] ?? 'info') . e($libelle) . '</span>';
+}

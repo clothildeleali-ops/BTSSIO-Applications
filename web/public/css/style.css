@@ -1,0 +1,331 @@
+/* =====================================================================
+   GSB Frais — feuille de style (d'après les maquettes docs/GSB-Frais-Maquettes.pdf)
+   Pas de framework : CSS simple, couleurs regroupées dans des variables.
+   ===================================================================== */
+
+:root {
+    /* Palette (bleu GSB conservé comme couleur principale) */
+    --bleu-nuit: #1e3a6b;     /* panneau de connexion, gros montants */
+    --bleu: #3267ae;          /* couleur principale : boutons, liens */
+    --bleu-clair: #eaf1fa;
+    --fond: #e9eef6;          /* fond bleuté : les cartes blanches ressortent */
+    --texte: #1d2939;
+    --gris: #5d6b7e;          /* assez foncé pour un bon contraste sur fond blanc */
+    --bordure: #dfe4ec;
+    --rouge: #b42318;  --rouge-clair: #fdecea;
+    --orange: #8a5300; --orange-clair: #fff4e0;
+    --vert: #198754;   --vert-clair: #e8f3ee;
+    --rayon: 12px;
+    --ombre: 0 1px 2px rgba(16, 24, 40, .05);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    color: var(--texte);
+    background: var(--fond);
+}
+
+a { color: var(--bleu); }
+h1, h2 { margin: 0 0 .5rem; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.1rem; }
+
+/* ---------- Boutons, alertes, cartes, badges ---------- */
+.bouton {
+    display: inline-block;
+    padding: .6rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--bleu);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.bouton-plein   { background: var(--bleu); color: #fff; }
+.bouton-plein:hover { background: var(--bleu-nuit); border-color: var(--bleu-nuit); }
+.bouton-contour { background: #fff; color: var(--texte); border-color: var(--bordure); }
+
+.alerte { padding: .7rem 1rem; border-radius: 8px; margin: 0 0 1rem; }
+.alerte-erreur { background: var(--rouge-clair); color: var(--rouge); }
+.alerte-info   { background: var(--orange-clair); color: var(--orange); }
+.alerte-succes { background: var(--vert-clair); color: var(--vert); }
+
+.carte {
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--ombre);
+}
+
+/* Couleur d'un badge selon l'état de la fiche (code couleur des maquettes) */
+.badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.badge-CR { background: #eceff3; color: #4a5568; }
+.badge-CL { background: var(--orange-clair); color: var(--orange); }
+.badge-VA { background: var(--bleu-clair); color: var(--bleu); }
+.badge-RB { background: var(--vert-clair); color: var(--vert); }
+
+/* ---------- Tableaux ---------- */
+.tableau { width: 100%; border-collapse: collapse; }
+.tableau th {
+    text-align: left; font-size: .75rem; text-transform: uppercase;
+    color: var(--gris); padding: .5rem; border-bottom: 1px solid var(--bordure);
+}
+.tableau td { padding: .7rem .5rem; border-bottom: 1px solid var(--bordure); }
+.tableau .nombre { text-align: right; }
+
+/* ---------- Page de connexion (écran partagé) ---------- */
+.connexion { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+
+.connexion-visuel {
+    background: var(--bleu-nuit);
+    color: #fff;
+    padding: 2.5rem;
+    display: flex; flex-direction: column; justify-content: space-between;
+}
+.connexion-visuel h1 { font-size: 2rem; max-width: 22ch; }
+.connexion-visuel p  { opacity: .8; max-width: 45ch; }
+.etapes { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.etapes li { background: rgba(255,255,255,.12); padding: .2rem .6rem; border-radius: 999px; font-size: .8rem; }
+
+.connexion-formulaire { display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.connexion-formulaire .carte { width: 100%; max-width: 360px; }
+.connexion-formulaire label { display: block; font-weight: 600; font-size: .85rem; margin: .8rem 0 .3rem; }
+.connexion-formulaire input {
+    width: 100%; padding: .6rem .7rem; font: inherit;
+    border: 1px solid var(--bordure); border-radius: 8px;
+}
+.connexion-formulaire input:focus { outline: 2px solid var(--bleu-clair); border-color: var(--bleu); }
+.connexion-formulaire .bouton { width: 100%; margin-top: 1.2rem; }
+.sous-titre, .note { color: var(--gris); font-size: .85rem; }
+.note { text-align: center; margin-bottom: 0; }
+
+.marque {
+    display: inline-flex; align-items: center; gap: .5rem;
+    font-weight: 700; color: inherit; text-decoration: none;
+}
+.marque img { height: 32px; border-radius: 6px; background: #fff; }
+
+/* ---------- Pages connectées : barre du haut + contenu ---------- */
+.barre {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #fff; border-bottom: 1px solid var(--bordure);
+    padding: .6rem 2rem;
+}
+.barre-gauche, .barre-droite { display: flex; align-items: center; gap: 1.25rem; }
+.barre form { margin: 0; }
+.menu { display: flex; gap: .3rem; }
+.menu a { padding: .4rem .7rem; border-radius: 6px; color: var(--texte); text-decoration: none; }
+.menu a.actif, .menu a:hover { background: var(--bleu-clair); color: var(--bleu); }
+.avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--bleu-clair); color: var(--bleu); font-weight: 700; font-size: .8rem;
+}
+.identite { display: flex; flex-direction: column; line-height: 1.2; }
+.identite small { color: var(--gris); }
+
+.contenu { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+.entete-page { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem; }
+.date-jour { color: var(--gris); margin: 0 0 .2rem; }
+.pied { text-align: center; color: var(--gris); font-size: .8rem; padding: 2rem; }
+
+.compteurs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.compteur { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
+.compteur strong { font-size: 1.8rem; }
+.compteur small { color: var(--gris); }
+
+/* ---------- Page d'erreur ---------- */
+.page-centree { min-height: 100vh; display: grid; place-items: center; padding: 2rem; }
+.erreur { text-align: center; max-width: 480px; margin: 2rem auto; }
+.code-erreur { font-size: 3rem; font-weight: 800; color: var(--bleu); margin: 0; }
+
+/* ---------- Écrans étroits ---------- */
+@media (max-width: 800px) {
+    .connexion { grid-template-columns: 1fr; }
+    .connexion-visuel { display: none; }
+    .barre { flex-wrap: wrap; gap: .5rem; padding: .6rem 1rem; }
+    .compteurs { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* =====================================================================
+   UC2 — Saisie de la fiche du mois
+   ===================================================================== */
+h3 { font-size: .95rem; margin: 1.25rem 0 .6rem; }
+.fil { color: var(--gris); font-size: .85rem; margin: 0 0 .3rem; }
+.grille-saisie { display: grid; grid-template-columns: 1fr 300px; gap: 1.25rem; align-items: start; }
+.code { display: inline-block; background: var(--bleu-clair); color: var(--bleu); font-size: .75rem; font-weight: 700; padding: .1rem .4rem; border-radius: 4px; }
+
+input[type=text], input[type=date] {
+    padding: .5rem .6rem; font: inherit;
+    border: 1px solid var(--bordure); border-radius: 8px; background: #fff;
+}
+input:disabled { background: var(--fond); color: var(--gris); }
+.champ-quantite { width: 90px; text-align: right; }
+.champ-erreur { border-color: var(--rouge) !important; background: var(--rouge-clair) !important; }
+.texte-erreur { display: block; color: var(--rouge); font-size: .8rem; margin-top: .25rem; }
+
+.actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+.tableau form { margin: 0; }
+.bouton-danger { background: #fff; color: var(--rouge); border-color: #f1c0bb; padding: .3rem .7rem; font-size: .85rem; }
+.bouton-danger:hover { background: var(--rouge-clair); }
+.refuse td { text-decoration: line-through; color: var(--gris); }   /* lignes refusées barrées */
+
+.ajout-hf { border-top: 1px solid var(--bordure); margin-top: 1rem; }
+.champs-hf { display: grid; grid-template-columns: 170px 1fr 140px; gap: .8rem; }
+.champs-hf label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+.champs-hf label small { font-weight: 400; color: var(--gris); }
+.champs-hf input { width: 100%; }
+
+.recap p { display: flex; justify-content: space-between; margin: .5rem 0; color: var(--gris); }
+.recap p strong { color: var(--texte); }
+.recap .total { border-top: 1px solid var(--bordure); padding-top: .8rem; margin-top: .8rem; color: var(--texte); font-weight: 600; }
+.recap .total strong { font-size: 1.3rem; color: var(--bleu-nuit); }
+.recap small { color: var(--gris); display: block; margin-top: .6rem; }
+
+@media (max-width: 900px) {
+    .grille-saisie { grid-template-columns: 1fr; }
+    .champs-hf { grid-template-columns: 1fr; }
+}
+
+
+/* =====================================================================
+   Accueil — hiérarchie, cartes de synthèse, icônes, accessibilité
+   ===================================================================== */
+
+/* Icônes SVG : taille du texte, alignées avec lui */
+.icone { width: 1.1em; height: 1.1em; flex-shrink: 0; vertical-align: -0.18em; }
+.bouton, .menu a, .badge, .lien-fleche, .sur-titre { display: inline-flex; align-items: center; gap: .4rem; }
+.badge .icone { width: .95em; height: .95em; }
+
+/* Focus clavier bien visible (accessibilité) : seulement à la navigation au clavier */
+a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--bleu); outline-offset: 2px; border-radius: 6px;
+}
+
+.discret { color: var(--gris); font-size: .9rem; }
+.titre-section { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); margin: 1.5rem 0 .75rem; }
+.bouton-petit { padding: .35rem .75rem; font-size: .85rem; }
+
+/* 1. Bienvenue + carte d'action */
+.accueil-haut { display: grid; grid-template-columns: 1fr 340px; gap: 1.25rem; align-items: center; }
+.accueil-haut h1 { font-size: 2rem; margin: 0; }
+.accueil-haut .sous-titre { font-size: 1rem; margin: .3rem 0 0; }
+.date-jour { text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
+.carte-action { margin: 0; border-left: 4px solid var(--bleu); }
+.carte-action h2 { margin: .4rem 0 .2rem; }
+.carte-action p { margin: 0 0 .9rem; color: var(--gris); }
+.sur-titre { color: var(--bleu); font-weight: 600; font-size: .85rem; margin: 0 !important; }
+
+/* 2. Cartes de synthèse (KPI) */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+.kpi { display: flex; flex-direction: column; gap: .2rem; margin: 0; }
+.kpi small { color: var(--gris); font-weight: 600; }
+.kpi strong { font-size: 1.45rem; color: var(--texte); }
+.kpi-detail { color: var(--gris); font-size: .8rem; }
+.kpi-icone { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; margin-bottom: .4rem; }
+.kpi-icone .icone { width: 20px; height: 20px; }
+.kpi-bleu   { background: var(--bleu-clair);   color: var(--bleu); }
+.kpi-orange { background: var(--orange-clair); color: var(--orange); }
+.kpi-vert   { background: var(--vert-clair);   color: var(--vert); }
+
+/* 3. Rappel discret : une ligne avec liseré, au lieu d'un gros bandeau */
+.rappel {
+    display: flex; gap: .6rem; align-items: flex-start;
+    background: #fff; border: 1px solid var(--bordure); border-left: 4px solid var(--orange);
+    border-radius: 8px; padding: .65rem .9rem; margin: 0 0 1.25rem;
+    color: var(--texte); font-size: .9rem;
+}
+.rappel .icone { color: var(--orange); margin-top: .1rem; }
+
+/* 4. Tableau des fiches */
+.carte-entete { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+.carte-entete h2 { margin: 0; }
+.lien-fleche { font-weight: 600; text-decoration: none; }
+.lien-fleche:hover { text-decoration: underline; }
+.tableau tbody tr:hover { background: #f8fafd; }
+.etat-fiche { display: inline-flex; align-items: center; gap: .5rem; }
+.etat-fiche small { color: var(--gris); }
+
+/* Écrans moyens */
+@media (max-width: 1000px) {
+    .accueil-haut { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Téléphone : chaque ligne du tableau devient une petite carte,
+   l'intitulé de colonne est repris depuis l'attribut data-label */
+@media (max-width: 640px) {
+    .contenu { padding: 1rem; }
+    .kpis { grid-template-columns: 1fr; }
+    .menu a { font-size: 0; gap: 0; padding: .5rem; }      /* menu : icônes seules */
+    .menu a .icone { font-size: 1rem; width: 20px; height: 20px; }
+    .identite { display: none; }
+    .tableau-adaptatif thead { display: none; }
+    .tableau-adaptatif tr { display: block; border: 1px solid var(--bordure); border-radius: 10px; padding: .4rem .8rem; margin-bottom: .7rem; }
+    .tableau-adaptatif td { display: flex; justify-content: space-between; align-items: center; border: 0; padding: .35rem 0; text-align: right; }
+    .tableau-adaptatif td::before { content: attr(data-label); color: var(--gris); font-size: .8rem; text-align: left; }
+}
+
+
+/* =====================================================================
+   Thème coloré : barre bleu nuit, bandeau en dégradé, cartes à liseré
+   ===================================================================== */
+:root { --degrade: linear-gradient(135deg, #1e3a6b 0%, #3267ae 100%); }
+
+/* Barre de navigation bleu nuit */
+.barre { background: var(--bleu-nuit); border-bottom: 0; box-shadow: 0 2px 8px rgba(16, 24, 40, .15); }
+.barre .marque { color: #fff; }
+.menu a { color: rgba(255, 255, 255, .8); }
+.menu a:hover, .menu a.actif { background: rgba(255, 255, 255, .15); color: #fff; }
+.identite strong { color: #fff; }
+.identite small { color: rgba(255, 255, 255, .7); }
+.avatar { background: #fff; color: var(--bleu-nuit); }
+.barre .bouton-contour { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .4); }
+.barre .bouton-contour:hover { background: rgba(255, 255, 255, .12); }
+.barre a:focus-visible, .barre button:focus-visible { outline-color: #fff; }
+
+/* Bandeau de bienvenue en dégradé bleu */
+.accueil-haut, .bandeau {
+    background: var(--degrade); color: #fff;
+    border-radius: var(--rayon); padding: 1.75rem 2rem;
+    box-shadow: 0 6px 18px rgba(30, 58, 107, .25);
+}
+.bandeau { margin-bottom: 1.25rem; }
+.accueil-haut .date-jour, .bandeau .date-jour { color: rgba(255, 255, 255, .75); }
+.accueil-haut .sous-titre { color: rgba(255, 255, 255, .85); }
+.carte-action { border-left: 0; box-shadow: 0 4px 14px rgba(16, 24, 40, .18); }
+
+/* Cartes de synthèse : liseré de couleur en haut */
+.kpi { border-top: 4px solid var(--bleu); }
+.kpi-carte-orange { border-top-color: #d98e04; }
+.kpi-carte-vert   { border-top-color: var(--vert); }
+.compteur { border-top: 4px solid var(--bordure); }
+
+/* En-têtes de tableaux teintés */
+.tableau th { background: var(--bleu-clair); color: var(--bleu-nuit); border-bottom: 0; }
+.tableau th:first-child { border-radius: 8px 0 0 8px; }
+.tableau th:last-child  { border-radius: 0 8px 8px 0; }
+
+/* Titres de cartes et sections en bleu nuit */
+.carte h2 { color: var(--bleu-nuit); }
+.titre-section { color: var(--bleu-nuit); }
+
+/* Pied de page */
+.pied { color: var(--gris); }
+
+@media (max-width: 640px) {
+    .accueil-haut, .bandeau { padding: 1.25rem; }
+    .menu a { color: #fff; }
+}
+
+/* Compteurs du comptable : liseré de la couleur de l'état (CR, CL, VA, RB) */
+.compteurs .compteur:nth-child(1) { border-top-color: #94a3b8; }
+.compteurs .compteur:nth-child(2) { border-top-color: #d98e04; }
+.compteurs .compteur:nth-child(3) { border-top-color: var(--bleu); }
+.compteurs .compteur:nth-child(4) { border-top-color: var(--vert); }
