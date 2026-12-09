@@ -144,6 +144,8 @@ function icone(string $nom): string
         'calendrier' => '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
         'info'       => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
         'fleche'     => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'profil'     => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+        'ajouter-utilisateur' => '<circle cx="10" cy="8" r="4"/><path d="M2.5 21c0-4.2 3.4-7.5 7.5-7.5 1.6 0 3.1.5 4.3 1.4M19 14v6M16 17h6"/>',
         'utilisateurs' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.5a3.5 3.5 0 0 1 0 7M18 13.8c2 .8 3.5 3 3.5 6.2"/>',
         'sortie'     => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
     ];

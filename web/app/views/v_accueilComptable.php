@@ -40,7 +40,10 @@ $jour = (int) date('d');
             <?= (int) $nbUtilisateurs['visiteur'] ?> visiteurs · <?= (int) $nbUtilisateurs['comptable'] ?> comptable(s) · <?= (int) $nbUtilisateurs['admin'] ?> administrateur(s)
         </p>
     </div>
-    <a class="bouton bouton-plein" href="<?= e(url('gererUtilisateurs')) ?>"><?= icone('saisir') ?> Gérer les utilisateurs</a>
+    <div class="actions sans-marge">
+        <a class="bouton bouton-contour" href="<?= e(url('gererUtilisateurs')) ?>"><?= icone('utilisateurs') ?> Voir les utilisateurs</a>
+        <a class="bouton bouton-plein" href="<?= e(url('creerUtilisateur')) ?>"><?= icone('ajouter-utilisateur') ?> Créer un compte</a>
+    </div>
 </section>
 <?php endif; ?>
 
