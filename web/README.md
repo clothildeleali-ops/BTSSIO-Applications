@@ -15,7 +15,9 @@ web/
 ├── config/            config.example.php (modèle) -> config.php (local, non versionné)
 ├── public/            SEUL dossier visible du navigateur : index.php, css/, fonts/, images/
 ├── scripts/           scripts en ligne de commande (cloturer.php, creerAdmin.php)
-└── sql/               01_structure.sql, 02_jeu_essai.sql, 03_role_admin.sql (migration)
+├── sql/               01_structure.sql, 02_jeu_essai.sql, migrations 03_role_admin.sql et 04_photo_profil.sql
+├── stockage/photos/   photos de profil envoyées (hors de public/, ignorées par Git)
+└── tests/             recette.sh : recette automatisée (réinitialise la base)
 ```
 
 ## Installation en local (MAMP / WAMP / XAMPP)
@@ -31,11 +33,14 @@ web/
    ```
 4. Ouvrir http://localhost:8000 (ou l'URL de votre serveur).
 
+Extensions PHP utilisées : `pdo_mysql`, `mbstring` et **`gd`** (photo de profil), toutes incluses dans XAMPP, MAMP et WAMP. Le dossier `stockage/photos/` doit être accessible en écriture par le serveur web.
+
 ## Rôle administrateur
 
 Trois rôles : **visiteur**, **comptable** et **admin**. L'admin crée les comptes (menu « Utilisateurs ») et a aussi accès à toutes les fonctions du comptable.
 
 - Base créée **avant** l'ajout du rôle admin : exécuter une fois `sql/03_role_admin.sql` (les données sont conservées).
+- Base créée **avant** l'ajout de la photo de profil : exécuter une fois `sql/04_photo_profil.sql`.
 - Créer le **premier administrateur**, depuis le dossier `web/` :
   ```bash
   php scripts/creerAdmin.php <matricule> <login> <nom> <prénom>
@@ -79,6 +84,7 @@ En base, les mots de passe sont **hachés** (`password_hash`), jamais en clair.
 | Échappement XSS (`htmlspecialchars`) | fonction `e()` dans toutes les vues |
 | Jeton CSRF dans les formulaires | `includes/csrf.php` |
 | Cookie de session `HttpOnly` + `SameSite` | `public/index.php` |
+| Photo de profil : contenu vérifié, image redessinée en JPEG, stockée hors de `public/` | `includes/photo.php` |
 
 ## Bibliothèques externes
 

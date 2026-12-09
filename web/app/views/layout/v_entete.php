@@ -43,15 +43,21 @@ $classeMenu = fn(string $page): string => $pageCourante === $page ? 'actif' : ''
         <?php if (estAdmin()): ?>
             <p class="menu-titre menu-titre-suite">Administration</p>
             <a href="<?= e(url('gererUtilisateurs')) ?>" class="<?= $classeMenu('gererUtilisateurs') ?>"><?= icone('utilisateurs') ?> <span>Utilisateurs</span></a>
+            <a href="<?= e(url('creerUtilisateur')) ?>" class="<?= $classeMenu('creerUtilisateur') ?>"><?= icone('ajouter-utilisateur') ?> <span>Créer un compte</span></a>
         <?php endif; ?>
+        <p class="menu-titre menu-titre-suite">Mon compte</p>
+        <a href="<?= e(url('profil')) ?>" class="menu-profil <?= $classeMenu('profil') ?>"><?= icone('profil') ?> <span>Mon profil</span></a>
     </nav>
 
     <div class="profil">
-        <span class="avatar"><?= e(mb_substr($_SESSION['prenom'], 0, 1) . mb_substr($_SESSION['nom'], 0, 1)) ?></span>
-        <span class="identite">
-            <strong><?= e($_SESSION['prenom'] . ' ' . $_SESSION['nom']) ?></strong>
-            <small><?= e(libelleRole($_SESSION['role'])) ?> · <?= e($_SESSION['idUtilisateur']) ?></small>
-        </span>
+        <!-- Clic sur l'avatar ou le nom : page « Mon profil » -->
+        <a class="lien-profil <?= $classeMenu('profil') ?>" href="<?= e(url('profil')) ?>" title="Mon profil">
+            <?= avatar($_SESSION['idUtilisateur'], $_SESSION['prenom'], $_SESSION['nom'], $_SESSION['photo'] ?? null) ?>
+            <span class="identite">
+                <strong><?= e($_SESSION['prenom'] . ' ' . $_SESSION['nom']) ?></strong>
+                <small><?= e(libelleRole($_SESSION['role'])) ?> · <?= e($_SESSION['idUtilisateur']) ?></small>
+            </span>
+        </a>
         <!-- Déconnexion = petit formulaire POST avec jeton CSRF (pas un simple lien) -->
         <form method="post" action="<?= e(url('connexion', 'deconnexion')) ?>">
             <?= champCsrf() ?>

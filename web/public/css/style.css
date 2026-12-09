@@ -132,6 +132,12 @@ h3 { font-size: .95rem; font-weight: 700; margin: 1.25rem 0 .6rem; }
 .identite { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .identite strong { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .identite small { color: rgba(255, 255, 255, .6); font-size: .75rem; }
+img.avatar { object-fit: cover; background: #fff; }   /* photo de profil à la place des initiales */
+.lien-profil {
+    display: flex; align-items: center; gap: .6rem; min-width: 0;
+    color: inherit; text-decoration: none; border-radius: var(--rayon-petit); padding: .3rem; margin: -.3rem;
+}
+.lien-profil:hover, .lien-profil.actif { background: rgba(255, 255, 255, .08); }
 .bouton-icone {
     display: grid; place-items: center; width: 34px; height: 34px;
     border: 0; border-radius: var(--rayon-petit); cursor: pointer;
@@ -398,6 +404,16 @@ input:disabled { background: var(--fond); color: var(--gris); }
 .champs-cp-ville { display: grid; grid-template-columns: 110px 1fr; gap: .6rem; }
 .carte-admin { border-left: 4px solid var(--orange-vif); }
 .carte-admin h2 { display: flex; align-items: center; gap: .5rem; }
+.carte-admin .actions { margin: 0; flex-wrap: wrap; }
+.entete-utilisateurs { align-items: center; flex-wrap: wrap; }
+.entete-utilisateurs h1 { margin-bottom: .4rem; }
+.cellule-utilisateur { display: inline-flex; align-items: center; gap: .7rem; }
+.avatar-liste { width: 36px; height: 36px; font-size: .78rem; }
+.form-creation { max-width: 760px; }
+.form-creation fieldset { border: 0; padding: 0; margin: 0 0 1.4rem; display: flex; flex-direction: column; gap: .8rem; }
+.form-creation legend { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--gris); margin-bottom: .6rem; padding: 0; }
+.form-creation .actions { border-top: 1px solid var(--bordure); padding-top: 1.1rem; margin-top: 0; }
+.champs-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.2rem; }
 
 /* ---------------------------------------------------------------------
    11 quater. Suivi des paiements (UC5)
@@ -418,6 +434,20 @@ input:disabled { background: var(--fond); color: var(--gris); }
 .bouton-succes:hover { background: #12613e; }
 .bouton-succes .icone { margin-right: .35rem; }
 .lien-detail { display: flex; justify-content: center; margin-top: 1rem; font-size: .9rem; }
+
+/* ---------------------------------------------------------------------
+   11 quinquies. Mon profil (photo de profil)
+   --------------------------------------------------------------------- */
+.grille-profil { display: grid; grid-template-columns: 280px 1fr; gap: 1.5rem; align-items: start; }
+.grille-profil > * { min-width: 0; }
+.carte-photo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .4rem; }
+.carte-photo h2 { margin: .6rem 0 0; }
+.avatar-grand { width: 144px; height: 144px; font-size: 2.6rem; box-shadow: 0 0 0 4px var(--bleu-pale); }
+.form-photo input[type=file] { display: block; width: 100%; margin-bottom: .4rem; padding: .5rem; border: 1px dashed var(--bordure); border-radius: var(--rayon-petit); background: var(--fond); }
+.form-supprimer-photo { border-top: 1px solid var(--bordure); margin-top: 1.25rem; padding-top: 1rem; }
+.infos-profil { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.5rem; margin: 0; }
+.infos-profil dt { color: var(--gris); font-weight: 600; font-size: .9rem; }
+.infos-profil dd { margin: 0; }
 
 /* ---------------------------------------------------------------------
    12. Page d'erreur, accessibilité, écrans étroits
@@ -444,10 +474,11 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--bleu); outline-
     .barre-laterale .marque { margin: 0; padding: 0; }
     .menu { flex-direction: row; }
     .menu-titre { display: none; }
+    .menu .menu-profil { display: none; }   /* l'avatar en haut à droite mène déjà au profil */
     .profil { margin: 0 0 0 auto; padding: 0; border: 0; }
     .contenu { padding: 1.5rem; }
     .grille-saisie, .grille-consultation { grid-template-columns: 1fr; }
-    .selection-fiche, .grille-utilisateurs { grid-template-columns: 1fr; }
+    .selection-fiche, .grille-utilisateurs, .grille-profil { grid-template-columns: 1fr; }
     .banniere { grid-template-columns: 1fr 240px; padding: 1.75rem; }
     .kpis, .compteurs { grid-template-columns: repeat(2, 1fr); }
     .recap { position: static; }
@@ -461,7 +492,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--bleu); outline-
     .banniere { grid-template-columns: 1fr; padding: 1.5rem; min-height: 0; }
     .banniere h1 { font-size: 1.9rem; }
     .banniere-illustration { display: none; }   /* décoratif : masqué sur petit écran */
-    .kpis, .compteurs, .champs-hf { grid-template-columns: 1fr; }
+    .kpis, .compteurs, .champs-hf, .champs-2 { grid-template-columns: 1fr; }
     .infos-fiche { grid-template-columns: repeat(2, 1fr); }
     .frise { grid-template-columns: repeat(2, 1fr); }
     .connexion { grid-template-columns: 1fr; }
