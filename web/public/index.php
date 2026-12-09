@@ -13,7 +13,7 @@
 
 // Version de l'application (affichée dans le pied de page).
 // À incrémenter à chaque livraison, en même temps que le tag Git (web-v1.0…).
-define('APP_VERSION', '0.5.0');
+define('APP_VERSION', '0.6.0');
 
 // ---------------------------------------------------------------------
 // 1. Configuration
@@ -68,12 +68,13 @@ session_start();
 // ---------------------------------------------------------------------
 $routes = [
     'connexion' => ['controleur' => 'c_connexion.php', 'roles' => []],
-    'accueil'   => ['controleur' => 'c_accueil.php',   'roles' => ['visiteur', 'comptable']],
+    'accueil'   => ['controleur' => 'c_accueil.php',   'roles' => ['visiteur', 'comptable', 'admin']],
     'saisirFrais' => ['controleur' => 'c_saisirFrais.php', 'roles' => ['visiteur']],   // UC2
     'consulterFrais' => ['controleur' => 'c_consulterFrais.php', 'roles' => ['visiteur']], // UC3
-    'validerFrais'   => ['controleur' => 'c_validerFrais.php', 'roles' => ['comptable']], // UC4
+    'validerFrais'   => ['controleur' => 'c_validerFrais.php', 'roles' => ['comptable', 'admin']], // UC4
+    'gererUtilisateurs' => ['controleur' => 'c_gererUtilisateurs.php', 'roles' => ['admin']], // gestion des comptes
     // Étapes suivantes (voir docs/GUIDE-DEVELOPPEMENT.md) :
-    // 'suivrePaiement' => ['controleur' => 'c_suivrePaiement.php', 'roles' => ['comptable']],
+    // 'suivrePaiement' => ['controleur' => 'c_suivrePaiement.php', 'roles' => ['comptable', 'admin']],
 ];
 
 // Page demandée ; par défaut : accueil si connecté, sinon connexion

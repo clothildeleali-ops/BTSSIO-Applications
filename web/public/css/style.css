@@ -381,6 +381,25 @@ input:disabled { background: var(--fond); color: var(--gris); }
 .recap form > .champ-quantite { width: 100%; text-align: left; margin-bottom: .5rem; }
 
 /* ---------------------------------------------------------------------
+   11 ter. Administration : gestion des utilisateurs
+   --------------------------------------------------------------------- */
+.menu-titre-suite { margin-top: 1.25rem; }
+.grille-utilisateurs { grid-template-columns: 1fr 340px; }
+.pastilles-roles { display: flex; flex-wrap: wrap; gap: .4rem; }
+[class*="badge-role-"] { white-space: nowrap; }
+.badge-role-visiteur  { background: var(--gris-etat); color: var(--gris-etat-texte); }
+.badge-role-comptable { background: var(--bleu-pale); color: var(--bleu-fonce); }
+.badge-role-admin     { background: var(--orange-clair); color: var(--orange); }
+.form-utilisateur { display: flex; flex-direction: column; gap: .75rem; }
+.form-utilisateur .titre-section { margin: .75rem 0 0; }
+.champ-form label { display: block; font-size: .85rem; font-weight: 600; color: var(--gris); margin-bottom: .3rem; }
+.champ-form label small { font-weight: 400; }
+.champ-form input, .champ-form select { width: 100%; }
+.champs-cp-ville { display: grid; grid-template-columns: 110px 1fr; gap: .6rem; }
+.carte-admin { border-left: 4px solid var(--orange-vif); }
+.carte-admin h2 { display: flex; align-items: center; gap: .5rem; }
+
+/* ---------------------------------------------------------------------
    12. Page d'erreur, accessibilité, écrans étroits
    --------------------------------------------------------------------- */
 .page-centree { min-height: 100vh; display: grid; place-items: center; padding: 2rem; }
@@ -408,7 +427,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--bleu); outline-
     .profil { margin: 0 0 0 auto; padding: 0; border: 0; }
     .contenu { padding: 1.5rem; }
     .grille-saisie, .grille-consultation { grid-template-columns: 1fr; }
-    .selection-fiche { grid-template-columns: 1fr; }
+    .selection-fiche, .grille-utilisateurs { grid-template-columns: 1fr; }
     .banniere { grid-template-columns: 1fr 240px; padding: 1.75rem; }
     .kpis, .compteurs { grid-template-columns: repeat(2, 1fr); }
     .recap { position: static; }

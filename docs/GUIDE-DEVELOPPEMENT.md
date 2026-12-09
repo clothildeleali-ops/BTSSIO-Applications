@@ -384,6 +384,65 @@ Préparation : base neuve, puis `php scripts/cloturer.php 202611` (UC6).
 | Visiteur connecté (GET et POST) | 403 |
 | Côté visiteur après validation | « Montant validé », badge VA, frais refusé barré |
 
+## ✅ Étape 9 bis — Rôle administrateur et gestion des comptes
+
+**Fichiers** : `sql/03_role_admin.sql` (migration), `01_structure.sql` (ENUM), `c_gererUtilisateurs.php`, `v_gererUtilisateurs.php`, `scripts/creerAdmin.php`, fonctions ajoutées dans `m_utilisateur.php`, `auth.php` et `fonctions.php`, routes dans `index.php`.
+
+C'est la suite logique du TP12 : l'inscription n'est pas publique, seul un administrateur crée les comptes et choisit leur rôle. Ce rôle est un **ajout au cahier des charges**, qui ne prévoyait que visiteurs et comptables : le MCD (spécialisation de UTILISATEUR) et le MLD (`role`) sont à mettre à jour en conséquence.
+
+### Droits de chaque rôle
+
+| Page | Visiteur | Comptable | Admin |
+|---|---|---|---|
+| Accueil | oui (accueil visiteur) | oui (accueil comptable) | oui (accueil comptable + bloc « Comptes utilisateurs ») |
+| Saisir / consulter ses fiches (UC2, UC3) | oui | non | non |
+| Valider les fiches (UC4), suivi des paiements (UC5) | non | oui | oui |
+| Gérer les utilisateurs | non | non | oui |
+
+L'admin n'a pas accès aux pages du visiteur : il n'a pas de fiches de frais à lui, et ces pages travaillent sur les fiches **de l'utilisateur connecté**. « Accès à tout » veut donc dire : tout ce qui concerne la gestion (comptabilité + comptes).
+
+Les droits restent centralisés dans la table des routes de `index.php` : il a suffi d'ajouter `'admin'` aux rôles autorisés. Deux endroits supposaient « comptable, sinon visiteur » (l'accueil et le menu) : sans correction, un admin aurait reçu l'accueil d'un visiteur. Ils utilisent maintenant `aAccesComptabilite()` et `estAdmin()`.
+
+### Créer un compte (page Utilisateurs)
+
+Contrôles de `controlerNouvelUtilisateur()` (dans `fonctions.php`, partagée avec le script) :
+
+| Champ | Règle |
+|---|---|
+| Matricule | une lettre minuscule puis 1 à 3 lettres ou chiffres, unique |
+| Nom, prénom | obligatoires, 30 caractères maximum |
+| Login | 3 à 20 caractères (minuscules, chiffres, point, tiret), unique |
+| Mot de passe | au moins 12 caractères avec majuscule, minuscule, chiffre et caractère spécial (recommandation CNIL), confirmation identique |
+| Rôle | visiteur, comptable ou admin (liste blanche) |
+| Adresse, code postal, ville, date d'embauche | facultatifs ; code postal à 5 chiffres, date valide et pas dans le futur |
+
+Le mot de passe est haché par `password_hash()` dans `creerUtilisateur()`, le seul endroit du code qui écrit un mot de passe en base. En cas d'erreur, le formulaire est réaffiché avec les valeurs tapées, sauf les mots de passe.
+
+### Le premier administrateur
+
+Pour ouvrir la page Utilisateurs, il faut déjà être admin. Le premier compte se crée donc en ligne de commande :
+
+```bash
+php scripts/creerAdmin.php <matricule> <login> <nom> <prénom>
+```
+
+Le mot de passe est **tapé au clavier, sans s'afficher** (`stty -echo`), deux fois. Il n'apparaît ni dans le code, ni dans le dépôt, ni dans l'historique du Terminal : contrairement à `initdb.php` au TP12, aucun mot de passe n'est écrit en dur.
+
+### Tests effectués (tous OK)
+
+| Test | Résultat |
+|---|---|
+| Migration `03_role_admin.sql` sur une base à l'ancien format | ENUM étendu, 9 comptes conservés |
+| Script : arguments manquants, mot de passe faible, confirmation différente, matricule et login déjà pris | refusés avec le message, code 1 |
+| Script : création | compte admin, mot de passe haché (`$2y$`, 60 caractères) |
+| Droits par rôle (5 pages × 3 rôles) | conformes au tableau ci-dessus (200 ou 403) |
+| Formulaire vide, valeurs invalides, rôle inventé `superadmin` | un message par champ |
+| `<b>` dans le nom | réaffiché échappé ; mots de passe jamais réaffichés |
+| Création valide (matricule et login tapés en majuscules) | enregistrés en minuscules, le nouveau compte se connecte |
+| POST sans jeton CSRF | 403, rien créé |
+| Un comptable tente de créer un compte admin | 403, rien créé |
+| L'admin valide une fiche | `idComptable` = son matricule |
+
 ## ⏭️ Étape 10 — UC5 Suivi des paiements (branche `web/paiement`)
 
 Liste des fiches VA, détail, bouton « Marquer remboursée » → RB + `dateModif`. Refuser si la fiche n'est pas en VA (pas de retour arrière).

@@ -17,6 +17,8 @@
  * (schéma POST -> redirection -> GET, comme pour UC2).
  */
 
+/** @var string $action  action demandée (?action=...), définie dans public/index.php avant le require de ce contrôleur */
+
 $visiteurs = getVisiteurs();
 $idsVisiteurs = array_column($visiteurs, 'id');
 $moisDisponibles = getMoisAvecFiches();

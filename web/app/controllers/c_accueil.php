@@ -5,12 +5,14 @@
  * (Le contrôle "connecté + rôle autorisé" a déjà été fait par public/index.php.)
  */
 
-if (estComptable()) {
-    // Accueil comptable : compteurs par état + fiches clôturées à valider
+if (aAccesComptabilite()) {
+    // Accueil comptable (et admin) : compteurs par état + fiches clôturées à valider.
+    // L'admin voit en plus le nombre de comptes et l'accès à leur gestion.
     afficherVue('v_accueilComptable', [
         'compteurs'      => getNbFichesParEtat(),
         'fichesAValider' => getFichesParEtat('CL'),
-    ], 'Accueil comptable');
+        'nbUtilisateurs' => estAdmin() ? compterUtilisateursParRole() : [],
+    ], estAdmin() ? 'Administration' : 'Accueil comptable');
 } else {
     // Accueil visiteur. On passe l'id de la SESSION, jamais un id venant
     // de l'URL : un visiteur ne voit que SES fiches.

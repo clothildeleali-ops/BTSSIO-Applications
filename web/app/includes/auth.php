@@ -4,7 +4,8 @@
  *
  * Version GSB des fonctions verifierConnexion() / verifierAdmin() du TP12 (étape 4.2).
  * Différences :
- *   - 2 rôles métier : 'visiteur' et 'comptable' (au lieu de admin / user / accountant)
+ *   - 3 rôles : 'visiteur', 'comptable' et 'admin' (comme admin / user / accountant au TP12)
+ *     admin = gère les comptes utilisateurs ET a accès à toutes les fonctions du comptable
  *   - verifierRole() remplace verifierAdmin() et accepte une liste de rôles
  *   - la déconnexion supprime aussi le cookie de session
  */
@@ -75,4 +76,21 @@ function estVisiteur(): bool
 function estComptable(): bool
 {
     return ($_SESSION['role'] ?? '') === 'comptable';
+}
+
+function estAdmin(): bool
+{
+    return ($_SESSION['role'] ?? '') === 'admin';
+}
+
+/** Comptable ou admin : accès aux pages de la comptabilité (validation, paiements). */
+function aAccesComptabilite(): bool
+{
+    return estComptable() || estAdmin();
+}
+
+/** Libellé lisible d'un rôle, pour l'affichage. */
+function libelleRole(string $role): string
+{
+    return ['visiteur' => 'Visiteur médical', 'comptable' => 'Service comptable', 'admin' => 'Administrateur'][$role] ?? $role;
 }

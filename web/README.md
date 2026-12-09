@@ -14,8 +14,8 @@ web/
 │   └── views/         v_*.php  : affichage uniquement (+ layout/ en-tête et pied)
 ├── config/            config.example.php (modèle) -> config.php (local, non versionné)
 ├── public/            SEUL dossier visible du navigateur : index.php, css/, fonts/, images/
-├── scripts/           scripts en ligne de commande (cloturer.php)
-└── sql/               01_structure.sql, 02_jeu_essai.sql
+├── scripts/           scripts en ligne de commande (cloturer.php, creerAdmin.php)
+└── sql/               01_structure.sql, 02_jeu_essai.sql, 03_role_admin.sql (migration)
 ```
 
 ## Installation en local (MAMP / WAMP / XAMPP)
@@ -30,6 +30,18 @@ web/
    php -S localhost:8000 -t public
    ```
 4. Ouvrir http://localhost:8000 (ou l'URL de votre serveur).
+
+## Rôle administrateur
+
+Trois rôles : **visiteur**, **comptable** et **admin**. L'admin crée les comptes (menu « Utilisateurs ») et a aussi accès à toutes les fonctions du comptable.
+
+- Base créée **avant** l'ajout du rôle admin : exécuter une fois `sql/03_role_admin.sql` (les données sont conservées).
+- Créer le **premier administrateur**, depuis le dossier `web/` :
+  ```bash
+  php scripts/creerAdmin.php <matricule> <login> <nom> <prénom>
+  ```
+  Le mot de passe est demandé au clavier, sans s'afficher : il n'est jamais écrit dans le code ni dans le dépôt.
+  Règle : au moins 12 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.
 
 ## Script de clôture (UC6)
 
@@ -53,6 +65,7 @@ En production, une tâche planifiée le lance automatiquement : `0 6 10 * * php 
 | Comptable | Sophie Durand (k01) | `sdurand` | `compta26` |
 
 Autres visiteurs : voir `sql/02_jeu_essai.sql` (mots de passe d'origine du jeu d'essai GSB).
+Aucun compte administrateur n'est fourni : chacun crée le sien avec `scripts/creerAdmin.php`.
 En base, les mots de passe sont **hachés** (`password_hash`), jamais en clair.
 
 ## Sécurité mise en place

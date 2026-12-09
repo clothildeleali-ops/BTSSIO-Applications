@@ -144,6 +144,7 @@ function icone(string $nom): string
         'calendrier' => '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
         'info'       => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
         'fleche'     => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'utilisateurs' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.5a3.5 3.5 0 0 1 0 7M18 13.8c2 .8 3.5 3 3.5 6.2"/>',
         'sortie'     => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
     ];
     return '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" '
@@ -181,4 +182,86 @@ function estEntierPositif(string $valeur, int $longueurMax = 6): bool
 {
     // ctype_digit : uniquement des chiffres ; la longueur max évite les nombres absurdes
     return $valeur !== '' && ctype_digit($valeur) && strlen($valeur) <= $longueurMax;
+}
+
+// ---------------------------------------------------------------------
+// Comptes utilisateurs : contrôles partagés par la page d'administration
+// et par le script scripts/creerAdmin.php
+// ---------------------------------------------------------------------
+
+/**
+ * Robustesse du mot de passe (recommandation CNIL) : au moins 12 caractères,
+ * avec une majuscule, une minuscule, un chiffre et un caractère spécial.
+ * @return string|null  null si correct, sinon le message d'erreur
+ */
+function controlerMotDePasse(string $mdp): ?string
+{
+    if (mb_strlen($mdp) < 12
+        || !preg_match('/[A-Z]/', $mdp) || !preg_match('/[a-z]/', $mdp)
+        || !preg_match('/\d/', $mdp) || !preg_match('/[^A-Za-z0-9]/', $mdp)) {
+        return 'Au moins 12 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial';
+    }
+    return null;
+}
+
+/**
+ * Contrôle complet d'un nouveau compte.
+ * @param array $saisie  id, nom, prenom, login, mdp, confirmation, role, adresse, cp, ville, dateEmbauche
+ * @return array  erreurs par champ (vide si tout est correct)
+ */
+function controlerNouvelUtilisateur(array $saisie): array
+{
+    $erreurs = [];
+
+    // Matricule GSB : une lettre puis 1 à 3 lettres ou chiffres (ex : a131, k01)
+    if (!preg_match('/^[a-z][a-z0-9]{1,3}$/', $saisie['id'])) {
+        $erreurs['id'] = 'Une lettre minuscule puis 1 à 3 lettres ou chiffres (ex : a131)';
+    } elseif (matriculeExiste($saisie['id'])) {
+        $erreurs['id'] = 'Ce matricule est déjà utilisé';
+    }
+
+    foreach (['nom' => 'nom', 'prenom' => 'prénom'] as $champ => $libelle) {
+        if ($saisie[$champ] === '') {
+            $erreurs[$champ] = "Le champ $libelle doit être renseigné";
+        } elseif (mb_strlen($saisie[$champ]) > 30) {
+            $erreurs[$champ] = '30 caractères maximum';
+        }
+    }
+
+    if (!preg_match('/^[a-z0-9._-]{3,20}$/', $saisie['login'])) {
+        $erreurs['login'] = '3 à 20 caractères : minuscules, chiffres, point, tiret';
+    } elseif (loginExiste($saisie['login'])) {
+        $erreurs['login'] = 'Ce login est déjà utilisé';
+    }
+
+    if (($message = controlerMotDePasse($saisie['mdp'])) !== null) {
+        $erreurs['mdp'] = $message;
+    } elseif ($saisie['mdp'] !== $saisie['confirmation']) {
+        $erreurs['confirmation'] = 'Les deux mots de passe ne correspondent pas';
+    }
+
+    if (!in_array($saisie['role'], ['visiteur', 'comptable', 'admin'], true)) {
+        $erreurs['role'] = 'Rôle inconnu';
+    }
+
+    // Champs facultatifs : contrôlés seulement s'ils sont remplis
+    if (mb_strlen($saisie['adresse']) > 50) {
+        $erreurs['adresse'] = '50 caractères maximum';
+    }
+    if ($saisie['cp'] !== '' && !preg_match('/^\d{5}$/', $saisie['cp'])) {
+        $erreurs['cp'] = '5 chiffres';
+    }
+    if (mb_strlen($saisie['ville']) > 30) {
+        $erreurs['ville'] = '30 caractères maximum';
+    }
+    if ($saisie['dateEmbauche'] !== '') {
+        $date = DateTime::createFromFormat('!Y-m-d', $saisie['dateEmbauche']);
+        if ($date === false || $date->format('Y-m-d') !== $saisie['dateEmbauche']) {
+            $erreurs['dateEmbauche'] = 'Date invalide';
+        } elseif ($date > new DateTime('today')) {
+            $erreurs['dateEmbauche'] = 'La date ne peut pas être dans le futur';
+        }
+    }
+
+    return $erreurs;
 }

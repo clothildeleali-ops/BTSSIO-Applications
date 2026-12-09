@@ -13,6 +13,8 @@
  *   deconnexion       (POST) se déconnecter
  */
 
+/** @var string $action  action demandée (?action=...), définie dans public/index.php avant le require de ce contrôleur */
+
 switch ($action) {
 
     case 'valideConnexion':

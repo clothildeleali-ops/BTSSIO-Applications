@@ -16,6 +16,8 @@
  *     et les valeurs saisies (pour ne pas tout retaper)
  */
 
+/** @var string $action  action demandée (?action=...), définie dans public/index.php avant le require de ce contrôleur */
+
 // Le visiteur et le mois viennent de la SESSION et de l'HORLOGE du serveur,
 // jamais du formulaire : impossible de saisir sur la fiche d'un autre ou d'un autre mois.
 $idVisiteur = $_SESSION['idUtilisateur'];

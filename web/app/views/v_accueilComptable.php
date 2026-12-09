@@ -1,7 +1,8 @@
 <?php
 /**
  * Vue : accueil du comptable (maquette écran 5, version simplifiée).
- * Variables : $compteurs (['CR' => n, ...]), $fichesAValider (fiches à l'état CL)
+ * Variables : $compteurs (['CR' => n, ...]), $fichesAValider (fiches à l'état CL),
+ *             $nbUtilisateurs (admin seulement : comptes par rôle)
  */
 $libellesEtats = ['CR' => 'Saisie en cours', 'CL' => 'Clôturées à valider',
                   'VA' => 'Validées / mises en paiement', 'RB' => 'Remboursées'];
@@ -12,7 +13,11 @@ $jour = (int) date('d');
     <div class="banniere-texte">
         <p class="date-jour"><?= e(formatDateLongue()) ?></p>
         <h1>Bonjour <?= e($_SESSION['prenom']) ?></h1>
-        <p class="banniere-sous-titre">Suivez la validation et le paiement des fiches de frais des visiteurs.</p>
+        <p class="banniere-sous-titre">
+            <?= estAdmin()
+                ? 'Gérez les comptes et suivez la validation et le paiement des fiches de frais.'
+                : 'Suivez la validation et le paiement des fiches de frais des visiteurs.' ?>
+        </p>
         <p class="banniere-statut">
             <span class="pastille-mois"><?= icone('calendrier') ?> Campagne de validation</span>
             <?php if ($jour >= 10 && $jour <= 20): ?>
@@ -25,6 +30,19 @@ $jour = (int) date('d');
 
     <?php require __DIR__ . '/layout/v_illustrationFrais.php'; ?>
 </section>
+
+<?php if (estAdmin()): ?>
+<!-- Réservé à l'admin : résumé des comptes et accès à leur gestion -->
+<section class="carte carte-entete carte-admin">
+    <div>
+        <h2><?= icone('utilisateurs') ?> Comptes utilisateurs</h2>
+        <p class="discret sans-marge">
+            <?= (int) $nbUtilisateurs['visiteur'] ?> visiteurs · <?= (int) $nbUtilisateurs['comptable'] ?> comptable(s) · <?= (int) $nbUtilisateurs['admin'] ?> administrateur(s)
+        </p>
+    </div>
+    <a class="bouton bouton-plein" href="<?= e(url('gererUtilisateurs')) ?>"><?= icone('saisir') ?> Gérer les utilisateurs</a>
+</section>
+<?php endif; ?>
 
 <div class="compteurs">
     <?php foreach ($libellesEtats as $code => $libelle): ?>

@@ -3,7 +3,7 @@
 -- ---------------------------------------------------------------------
 -- Point de départ : base "gsb_frais" fournie par GSB (2011).
 -- Adaptations (cf. cahier des charges §6 et MLD dans docs/) :
---   1. Visiteur -> utilisateur + colonne role ('visiteur' / 'comptable')
+--   1. Visiteur -> utilisateur + colonne role ('visiteur' / 'comptable' / 'admin')
 --   2. mdp en VARCHAR(255) pour stocker un hachage password_hash()
 --   3. lignefraishorsforfait.refuse (booléen) au lieu du préfixe "REFUSE :"
 --   4. fichefrais.idComptable : quel comptable a validé la fiche
@@ -42,7 +42,8 @@ CREATE TABLE fraisforfait (
 
 -- ---------------------------------------------------------------------
 -- Utilisateurs (ex-table Visiteur)
--- Un utilisateur a UN seul profil : visiteur OU comptable.
+-- Un utilisateur a UN seul profil : visiteur, comptable ou admin.
+-- admin : gère les comptes utilisateurs et a aussi accès aux fonctions du comptable.
 -- ---------------------------------------------------------------------
 CREATE TABLE utilisateur (
     id           CHAR(4)      NOT NULL,              -- matricule GSB (ex : a131)
@@ -54,7 +55,7 @@ CREATE TABLE utilisateur (
     cp           CHAR(5)      DEFAULT NULL,
     ville        VARCHAR(30)  DEFAULT NULL,
     dateEmbauche DATE         DEFAULT NULL,
-    role         ENUM('visiteur','comptable') NOT NULL DEFAULT 'visiteur',
+    role         ENUM('visiteur','comptable','admin') NOT NULL DEFAULT 'visiteur',
     PRIMARY KEY (id),
     UNIQUE KEY uk_utilisateur_login (login)          -- deux comptes ne peuvent pas avoir le même login
 ) ENGINE=InnoDB;
