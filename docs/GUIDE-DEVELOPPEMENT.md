@@ -497,9 +497,100 @@ Préparation : base neuve + une seconde fiche VA (Andre David, novembre).
 | Plus aucune fiche VA | « Aucune fiche en attente de remboursement » |
 | Largeur ordinateur (1366 px) et téléphone (390 px) | conforme à la maquette, aucun débordement |
 
-## ⏭️ Étape 11 — Recette et livraison
+## ✅ Étape 10 bis — Photo de profil (branche `web/photo-profil`)
 
-Dérouler la liste « Critères de recette » du cahier des charges (§9.3), remplir le cahier de recette dans `docs/`, fusionner dans `main`, puis `git tag web-v1.0`.
+**Fichiers** : `app/includes/photo.php` (nouveau), `c_profil.php`, `c_photo.php`, `v_profil.php`, fonctions ajoutées dans `m_utilisateur.php`, `auth.php` (photo mise en session), `v_entete.php` (avatar cliquable), routes `profil` et `photo` (3 rôles), `sql/04_photo_profil.sql` (migration) et colonne `photo` dans `01_structure.sql`, dossier `web/stockage/photos/`. Version 0.8.0.
+
+Ajout au cahier des charges : chaque utilisateur peut mettre une photo à la place de ses initiales, depuis la page **Mon profil** (clic sur son nom en bas du menu). La photo est **facultative et supprimable** : c'est une donnée personnelle (RGPD).
+
+### Le principe : ne jamais garder le fichier envoyé tel quel
+
+Un fichier envoyé par un utilisateur est la porte d'entrée classique d'une attaque : un script PHP renommé `photo.jpg`, une vraie image avec du code caché à la fin, une image minuscule qui annonce 50 000 × 50 000 pixels pour saturer la mémoire… D'où cinq étapes dans `traiterPhotoProfil()` :
+
+| Étape | Comment | Ce que ça bloque |
+|---|---|---|
+| 1. Envoi correct | code d'erreur de `$_FILES`, taille ≤ 2 Mo, `is_uploaded_file()` | fichiers trop lourds, chemins inventés |
+| 2. Vraie image | `getimagesize()` lit le **contenu** du fichier : seuls JPEG, PNG et WebP passent. L'extension et le type annoncés par le navigateur ne sont pas crus | script ou texte renommé en `.jpg`, GIF |
+| 3. Dimensions | 64 × 64 px minimum, 40 millions de pixels maximum | « bombe » de décompression |
+| 4. Image **redessinée** | GD lit l'image, la recadre en carré au centre et la redessine en **JPEG 256 × 256** | code caché dans le fichier, métadonnées EXIF (position GPS d'une photo de téléphone) |
+| 5. Stockage | nom choisi par le serveur (`a131_<16 caractères aléatoires>.jpg`), dans `web/stockage/photos/`, **hors de `public/`** | exécution du fichier, nom piégé, URL devinée |
+
+L'image est ensuite envoyée au navigateur par **`c_photo.php`**, réservé aux utilisateurs connectés, avec l'en-tête `X-Content-Type-Options: nosniff`. Le fichier est désigné par la base et la session, jamais par l'URL : `?v=...` ne sert qu'à forcer le navigateur à recharger l'image quand elle change.
+
+### Détails pris en compte
+
+- **Photo de téléphone couchée** : l'appareil enregistre l'image dans un sens et note la rotation dans les données EXIF. Elle est appliquée avant le recadrage (si l'extension `exif` est présente).
+- **PNG transparent** : fond blanc sous l'image (sinon noir en JPEG).
+- **Remplacement** : l'ancien fichier est supprimé, donc un seul fichier par utilisateur. Si l'enregistrement en base échoue, le nouveau fichier est supprimé aussi.
+- **Fichier plus lourd que `post_max_size`** (8 Mo par défaut) : PHP vide alors tout le formulaire, jeton CSRF compris. `tailleMaxPost()` détecte ce cas pour afficher « La photo ne doit pas dépasser 2 Mo » au lieu de « Formulaire expiré ».
+- **Fichier absent du disque** (base copiée sur un autre poste, les photos n'étant pas dans Git) : `photoDisponible()` revient aux initiales au lieu d'afficher une image cassée.
+- Les photos sont **exclues du dépôt** (`.gitignore`) : ce sont des données personnelles.
+
+> L'extension **GD** de PHP est nécessaire. Elle est incluse dans XAMPP, MAMP et WAMP.
+
+### Tests effectués (tous OK, 52 vérifications automatisées)
+
+| Test | Résultat |
+|---|---|
+| Page sans photo | initiales, pas de bouton Supprimer ; non connecté : redirection |
+| JPEG 1200 × 800 | enregistré en JPEG 256 × 256, nom aléatoire, photo dans le menu, servie en `image/jpeg` + `nosniff` |
+| PNG transparent, WebP | acceptés, fond blanc, ancien fichier supprimé (un seul fichier conservé) |
+| Photo avec orientation EXIF 6 | redressée ; métadonnées EXIF absentes du fichier enregistré |
+| Texte renommé `.jpg`, script PHP renommé `.jpg`, GIF | « Format non accepté », photo actuelle inchangée |
+| Image de 32 × 32 / PNG de 10 000 × 5 000 (48 Ko) / PNG de 3,3 Mo | « trop petite » / « trop grande » / « 2 Mo maximum » |
+| Vraie image + `<?php …` ajouté à la fin, nommée `.php.jpg` | acceptée **mais** redessinée : le code a disparu, fichier en `.jpg` |
+| Envoi sans jeton CSRF | 403, photo inchangée |
+| Fichier de 9 Mo (au-delà de `post_max_size`) | « La photo ne doit pas dépasser 2 Mo. » |
+| Serveur réglé à 40 Mo, photo de 3,3 Mo | refusée par le contrôle de l'application (2 Mo) |
+| La comptable demande `?uc=photo&id=a131` | 404 : chacun ne reçoit que sa propre photo |
+| Envoi avec un champ `idUtilisateur=a131` ajouté | ignoré : c'est la photo de la comptable qui change |
+| Nom piégé `../../config/config.php` écrit en base | refusé (404), aucun fichier lu |
+| Reconnexion | la photo est dans le menu |
+| Suppression (avec confirmation) | base à NULL, fichier supprimé, retour aux initiales |
+| Fichier absent du disque | initiales, aucune image cassée |
+| Migration `04_photo_profil.sql` sur une base existante | colonne ajoutée, 9 comptes conservés |
+| Recette complète (`tests/recette.sh`) | 76 OK : aucune régression |
+| Ordinateur 1280 px, téléphone 390 px | aucun débordement |
+
+## ✅ Étape 10 ter — Administration en deux pages, photos dans la liste, menu « Mon profil »
+
+**Fichiers** : `c_creerUtilisateur.php` et `v_creerUtilisateur.php` (nouveaux, la création sort de `c_gererUtilisateurs.php`), `v_gererUtilisateurs.php` (liste seule), `c_photo.php` (photo d'un autre utilisateur pour l'admin), fonction `avatar()` dans `photo.php`, `v_profil.php` (toutes les informations), `v_entete.php` (menu), `v_accueilComptable.php`, route `creerUtilisateur` (admin).
+
+| Demande | Réalisation |
+|---|---|
+| Séparer la liste et la création des comptes | deux pages et deux entrées de menu (« Utilisateurs », « Créer un compte ») ; après une création réussie, retour à la liste avec le message de confirmation |
+| Voir la photo de chaque utilisateur dans la liste | colonne « Utilisateur » avec la photo, ou les initiales s'il n'y en a pas |
+| Chacun accède à son compte, voit ses informations, ne modifie que sa photo | entrée « Mon profil » dans le menu pour tous ; toutes les informations du compte affichées **en texte**, sans aucun champ de saisie ; seuls les formulaires de la photo existent |
+
+**Qui voit quelle photo ?** `?uc=photo&id=…` : chacun obtient **sa** photo, l'administrateur obtient **celle de n'importe quel compte** (pour la liste), et tout autre cas renvoie **403**. Le fichier envoyé est toujours celui indiqué par la base pour ce matricule.
+
+**Une seule fonction pour l'avatar** : `avatar($id, $prenom, $nom, $photo, $classe)` renvoie la photo ou les initiales. Le menu, « Mon profil » et la liste l'utilisent : le même affichage n'est écrit qu'une fois.
+
+**Sur téléphone**, l'entrée « Mon profil » du menu est masquée : la barre d'icônes serait trop large, et l'avatar en haut à droite mène déjà au profil.
+
+### Tests effectués (tous OK, 47 vérifications automatisées)
+
+| Test | Résultat |
+|---|---|
+| Liste (admin) | plus de formulaire ; bouton « Créer un compte » ; photo de Louis (avec texte alternatif) ; initiales pour les comptes sans photo ; un avatar par compte |
+| L'admin demande la photo de Louis / d'un compte sans photo / d'un compte inexistant / `id[]=` | 200 / 404 / 404 / 404 |
+| Menu admin | « Utilisateurs » actif sur la liste, « Créer un compte », « Mon profil » ; boutons sur l'accueil admin |
+| Page de création | formulaire seul ; erreurs affichées sur la même page, valeurs réaffichées échappées, mot de passe jamais réaffiché |
+| Création réussie (matricule et login en majuscules) | redirection vers la liste, message « Compte créé », nouveau compte avec ses initiales |
+| Création sans jeton CSRF | 403 |
+| Comptable / visiteur sur la liste ou la création | 403 ; pas d'entrée d'administration dans le menu |
+| La comptable demande la photo de Louis | 403 |
+| Louis demande sa propre photo (avec ou sans `id`) | 200 |
+| Mon profil | nom, prénom, matricule, login, profil, adresse, code postal et ville, date d'embauche affichés ; 3 formulaires seulement (photo, suppression de la photo, déconnexion) ; aucun champ de saisie |
+| POST forgé vers le profil avec `nom`, `ville`, `role`, `login` | rien n'est modifié en base |
+| Envoi de photo avec `nom` et `role` ajoutés | seule la photo change |
+| Non-régression | photo de profil 52 OK, recette 76 OK |
+| Ordinateur 1280 px, téléphone 390 px | aucun débordement |
+
+## 🟡 Étape 11 — Recette et livraison
+
+- ✅ Critères de recette du cahier des charges (§9.3) déroulés : voir `docs/CAHIER-DE-RECETTE.md` et `web/tests/recette.sh`.
+- ⏭️ Lever les réserves (HTTPS, test dans Firefox et Safari), passer `APP_VERSION` à 1.0.0, fusionner dans `main`, puis `git tag web-v1.0`.
 
 ---
 
@@ -585,3 +676,23 @@ git push -u origin web/paiement
 ```
 
 > `web/paiement` part de `web/role-admin` (pas encore fusionnée dans `main`) : UC5 est ouverte au rôle admin.
+
+### Étape 10 bis (photo de profil)
+
+```bash
+git checkout -b web/photo-profil
+
+git add web/sql web/app/models/m_utilisateur.php web/app/includes/auth.php web/.gitignore web/stockage/photos/.gitkeep
+git commit -m "[web] photo de profil : colonne photo (migration 04), modèle, photo en session"
+
+git add web/app/includes/photo.php web/app/controllers/c_profil.php web/app/controllers/c_photo.php web/app/views/v_profil.php web/app/views/layout/v_entete.php web/public web/README.md
+git commit -m "[web] page Mon profil : envoi, recadrage et suppression de la photo, avatar dans le menu"
+
+git add web/app/controllers/c_gererUtilisateurs.php web/app/controllers/c_creerUtilisateur.php web/app/views/v_gererUtilisateurs.php web/app/views/v_creerUtilisateur.php web/app/views/v_accueilComptable.php web/app/includes/fonctions.php
+git commit -m "[web] administration : liste des comptes avec photos et création de compte sur deux pages séparées"
+
+git add docs
+git commit -m "[docs] photo de profil : guide, documentation technique, MCD/MLD"
+```
+
+Vérifie avec `git status` qu'**aucune photo** (`web/stockage/photos/*.jpg`) n'apparaît : elles doivent rester ignorées.

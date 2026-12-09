@@ -44,7 +44,7 @@ svg text { font-family: Inter, sans-serif; }
   </div>
   <div class="droite">
     <strong>LEALI Clothilde</strong><br>BTS SIO SLAM – Épreuve E6<br>
-    <span class="version">Version 2 · décembre 2026 · ajout du profil Administrateur</span>
+    <span class="version">Version 2 · décembre 2026 · profil Administrateur, photo de profil</span>
   </div>
 </header>
 
@@ -67,7 +67,7 @@ svg text { font-family: Inter, sans-serif; }
   </defs>
 
   <!-- ---------- UTILISATEUR ---------- -->
-  <rect class="b" x="30" y="10" width="230" height="212" rx="3"/>
+  <rect class="b" x="30" y="10" width="230" height="231" rx="3"/>
   <rect class="h" x="30" y="10" width="230" height="28" rx="3"/>
   <text class="ht" x="145" y="29">UTILISATEUR</text>
   <text class="id" x="44" y="57">idUtilisateur</text>
@@ -79,13 +79,14 @@ svg text { font-family: Inter, sans-serif; }
   <text class="a" x="44" y="171">cp</text>
   <text class="a" x="44" y="190">ville</text>
   <text class="a" x="44" y="209">dateEmbauche</text>
+  <text class="a" x="44" y="228" style="fill:#8f5400;font-weight:600">photo</text><text class="note" x="248" y="228" text-anchor="end" style="fill:#8f5400">facultative</text>
 
   <!-- Spécialisation XT -->
-  <line class="l" x1="145" y1="222" x2="145" y2="234"/>
-  <polygon class="tri" points="145,234 123,262 167,262"/>
-  <text x="145" y="257" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:#22507f">XT</text>
-  <line class="l" x1="145" y1="262" x2="145" y2="292"/>
-  <path class="l" d="M123,262 L12,262 L12,497 L40,497"/>
+  <line class="l" x1="145" y1="241" x2="145" y2="250"/>
+  <polygon class="tri" points="145,250 125,276 165,276"/>
+  <text x="145" y="271" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:#22507f">XT</text>
+  <line class="l" x1="145" y1="276" x2="145" y2="292"/>
+  <path class="l" d="M125,276 L12,276 L12,497 L40,497"/>
 
   <!-- ---------- VISITEUR ---------- -->
   <rect class="b" x="40" y="292" width="210" height="52" rx="3"/>
@@ -221,7 +222,7 @@ svg text { font-family: Inter, sans-serif; }
   <h2>Entités</h2>
   <table>
     <tr><th style="width:27%">Entité</th><th style="width:20%">Identifiant</th><th>Rôle</th></tr>
-    <tr><td>UTILISATEUR</td><td>idUtilisateur</td><td>Salarié GSB qui se connecte (login unique, mot de passe haché).</td></tr>
+    <tr><td>UTILISATEUR</td><td>idUtilisateur</td><td>Salarié GSB qui se connecte (login unique, mot de passe haché). Photo de profil facultative <span class="nouveau">V2</span>.</td></tr>
     <tr><td>VISITEUR</td><td>hérité</td><td>Sous-type : visiteurs, délégués régionaux, responsables de secteur. Saisit ses fiches.</td></tr>
     <tr><td>COMPTABLE</td><td>hérité</td><td>Sous-type : agent du service comptable. Valide et suit le paiement.</td></tr>
     <tr><td>ADMINISTRATEUR<span class="nouveau">V2</span></td><td>hérité</td><td>Sous-type de COMPTABLE : a tous ses droits et, en plus, crée les comptes utilisateurs et choisit leur profil.</td></tr>
@@ -262,6 +263,7 @@ svg text { font-family: Inter, sans-serif; }
     <li>La spécialisation permet de relier VALIDER au seul profil Comptable et ÉTABLIR au seul profil Visiteur.</li>
     <li><b>ADMINISTRATEUR sous COMPTABLE</b> <span class="nouveau">V2</span> plutôt qu'un 3ᵉ sous-type de UTILISATEUR : l'admin a besoin de toutes les fonctions du comptable. En faire un comptable évite de relier VALIDER à deux entités et garde l'exclusion XT intacte.</li>
     <li>VALIDER apporte la traçabilité de la validation (quel comptable), absente de la base GSB d'origine.</li>
+    <li><b>photo</b> <span class="nouveau">V2</span> est un simple attribut (0 ou 1 photo par utilisateur) : la base garde le <b>nom du fichier</b>, l'image elle-même est stockée sur le disque.</li>
     <li>La création d'un compte par l'administrateur n'est <b>pas</b> mémorisée (pas d'association « CRÉER ») : le cahier des charges ne demande pas cet historique.</li>
   </ul>
 </div>
@@ -284,7 +286,7 @@ svg text { font-family: Inter, sans-serif; }
   <p class="rel" style="margin:0 0 4px">
     <b>etat</b> (<u>id</u>, libelle)<br>
     <b>fraisforfait</b> (<u>id</u>, libelle, montant)<br>
-    <b>utilisateur</b> (<u>id</u>, nom, prenom, login, mdp, adresse, cp, ville, dateEmbauche, role)<br>
+    <b>utilisateur</b> (<u>id</u>, nom, prenom, login, mdp, adresse, cp, ville, dateEmbauche, role, photo)<br>
     <b>fichefrais</b> (<u>#idVisiteur, mois</u>, nbJustificatifs, montantValide, dateModif, #idEtat, #idComptable)<br>
     <b>lignefraisforfait</b> (<u>#idVisiteur, #mois, #idFraisForfait</u>, quantite)<br>
     <b>lignefraishorsforfait</b> (<u>id</u>, #idVisiteur, #mois, libelle, date, montant, refuse)
@@ -320,6 +322,7 @@ svg text { font-family: Inter, sans-serif; }
     <tr><td>utilisateur.login</td><td>VARCHAR(20)</td><td><b>UNIQUE</b></td></tr>
     <tr><td>utilisateur.mdp</td><td>VARCHAR(255)</td><td>hachage bcrypt (60 car.), jamais en clair</td></tr>
     <tr><td>utilisateur.role</td><td>ENUM(…)</td><td>visiteur, comptable, admin</td></tr>
+    <tr><td>utilisateur.photo</td><td>VARCHAR(60)</td><td>nom du fichier (image hors de <code>public/</code>), NULL si aucune</td></tr>
     <tr><td>fichefrais.mois</td><td>CHAR(6)</td><td>AAAAMM</td></tr>
     <tr><td>fichefrais.montantValide</td><td>DECIMAL(10,2)</td><td>NULL avant la validation</td></tr>
     <tr><td>fichefrais.dateModif</td><td>DATE</td><td>RG11</td></tr>
