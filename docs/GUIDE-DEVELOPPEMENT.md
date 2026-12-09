@@ -21,9 +21,9 @@ On construit **de bas en haut** : d'abord ce dont tout le reste dépend.
  4. UC1 Connexion            ← sans elle, aucune page protégée n'est testable
  5. Accueils par rôle        ← vérifie que visiteur et comptable sont bien séparés
  6. UC2 Saisir la fiche      ← crée les données dont dépendent toutes les suites
- ─────────── ✅ FAIT ───────────
  7. UC3 Consulter ses fiches ← lecture seule, réutilise les modèles de l'étape 6
  8. UC6 Script de clôture    ← fait passer les fiches CR → CL (prérequis de UC4)
+ ─────────── ✅ FAIT ───────────
  9. UC4 Valider une fiche    ← le plus complexe : corrections, refus, report, RG12
 10. UC5 Suivi du paiement    ← simple : VA → RB
 11. Recette + tag web-v1.0
@@ -202,15 +202,130 @@ Les attributs HTML (`maxlength`, `type="date"`) aident l'utilisateur, mais **seu
 | Comptable qui ouvre `?uc=saisirFrais` | 403 |
 | Comptable après la saisie de Louis | sa fiche de novembre apparaît dans « Fiches clôturées à valider » |
 
-## ⏭️ Étape 7 — UC3 Consulter mes fiches (branche `web/consultation`)
+## ✅ Étape 7 — UC3 Consulter mes fiches (branche `web/consultation`)
 
-Liste des mois existants depuis le 1ᵉʳ janvier de l'année précédente, puis détail du mois choisi. Le mois choisi vient de l'URL : vérifier qu'il appartient bien **au visiteur connecté** (requête avec `idVisiteur` de la session). Lignes refusées affichées barrées.
+**Fichiers** : `c_consulterFrais.php`, `v_consulterFrais.php`, `getMoisDisponibles()` dans `m_fichefrais.php`, `libelleCourtEtat()` et `deMois()` dans `fonctions.php`, route `consulterFrais` (rôle `visiteur`).
 
-## ⏭️ Étape 8 — UC6 Script de clôture (branche `web/cloture`)
+### Le principe
 
-Un script en ligne de commande `web/scripts/cloturer.php` (hors de `public/` !) :
-`UPDATE fichefrais SET idEtat = 'CL', dateModif = CURDATE() WHERE mois = ? AND idEtat = 'CR'`.
-Lancé à la main pour la démo (`php scripts/cloturer.php 202611`), ou par une tâche planifiée (cron) en production.
+Page en **lecture seule**, donc uniquement en GET (aucun jeton CSRF nécessaire : rien n'est modifié). Trois paramètres d'URL, tous facultatifs :
+
+| Paramètre | Exemple | Rôle |
+|---|---|---|
+| `mois` | `202610` | fiche à afficher (par défaut : la plus récente) |
+| `annee` | `2026` | filtre la liste des mois |
+| `etat` | `RB` | filtre la liste des mois |
+
+À gauche, les filtres et la liste des mois ; à droite, le détail de la fiche : état, date, justificatifs, montant, frise CR → CL → VA → RB, frais forfaitisés et hors forfait (refusés barrés).
+
+### Réutilisation
+
+`getFicheFrais()`, `getLignesFraisForfait()`, `getLignesHorsForfait()` (écrites pour UC2) et `calculerTotalFiche()` (écrite pour l'accueil) sont réutilisées telles quelles. C'est l'intérêt de mettre le SQL dans des fonctions de modèle.
+
+### Règles
+
+- **Période** : les fiches depuis le 1ᵉʳ janvier de l'année précédente (UC3 du cahier des charges). Une fiche plus ancienne demandée par l'URL n'est pas affichée.
+- **Montant** : si la fiche est validée, on affiche `montantValide` (figé en base). Sinon, un **total provisoire** calculé selon RG12.
+- **Frise** : la base ne garde que la date du **dernier** changement d'état (`dateModif`). La frise colore les étapes passées, et seule l'étape actuelle porte une date. On n'invente pas de dates qu'on n'a pas.
+- **Bouton « Modifier »** : seulement pour la fiche du mois courant encore en CR (RG9).
+
+### Sécurité
+
+- Toutes les requêtes utilisent l'id du visiteur **en session**. `?mois=202610` affiche **sa** fiche d'octobre, jamais celle d'un autre visiteur (testé avec une fiche d'octobre existant chez un autre visiteur).
+- **Liste blanche** pour les paramètres : `annee` doit être l'une des 2 années proposées, `etat` l'un des 4 codes, `mois` 6 chiffres (expression régulière). Toute autre valeur est ignorée.
+- Les filtres construisent la requête morceau par morceau (`$sql .= ' AND idEtat = ?'`), mais les **valeurs passent toujours par des `?`**. On ajoute du SQL écrit par nous, jamais une donnée de l'utilisateur.
+
+### Détails d'affichage corrigés pendant les tests
+
+- **Élision** : « Fiche **d'**octobre » et non « Fiche de octobre » (fonction `deMois()`, aussi utilisée sur l'accueil).
+- **Montants insécables** : `formatMontant()` utilise des espaces insécables, donc « 1 988,60 € » n'est jamais coupé sur deux lignes.
+- **Débordement sur téléphone** : une colonne de grille CSS ne rétrécit pas sous la largeur de son contenu. Il faut `min-width: 0` sur les enfants de la grille.
+
+### Tests effectués (tous OK)
+
+| Test | Résultat |
+|---|---|
+| Page sans paramètre | liste des mois depuis janvier 2025, fiche la plus récente affichée |
+| `?mois=202610` | fiche d'octobre, 1 988,60 €, frais « Cadeau » barré avec badge « Refusé », frise à l'étape Validée |
+| Filtre année 2025 / état Remboursée / 2026 + Validée | uniquement les mois correspondants |
+| Clic sur un mois avec un filtre actif | le filtre est conservé |
+| Fiche de décembre 2024 (avant la période) | « Pas de fiche de frais pour ce mois » |
+| Mois sans fiche | même message |
+| Mois existant chez un autre visiteur seulement | aucune de ses données affichée |
+| `mois=abc`, `annee=1999`, `etat=ZZ' OR 1=1`, paramètres en tableau | ignorés, pas d'erreur |
+| Fiche de novembre (pas le mois courant) | lecture seule, pas de bouton Modifier |
+| Comptable sur `?uc=consulterFrais` | 403 |
+| Visiteur sans aucune fiche | « Aucune fiche à afficher » |
+| Largeur téléphone (390 px) sur accueil, saisie, consultation | aucun débordement |
+
+## ✅ Étape 8 — UC6 Script de clôture (branche `web/cloture`)
+
+**Fichiers** : `web/scripts/cloturer.php`, et `cloturerFichesMois()` + `getFichesEnCoursDuMois()` dans `m_fichefrais.php`.
+
+### Pourquoi un script et pas une page ?
+
+L'acteur de UC6 est le **Système**, pas un utilisateur : la clôture doit se faire automatiquement le 10 du mois, même si personne n'est connecté. C'est le rôle d'une **tâche planifiée** (cron sous Linux, Planificateur de tâches sous Windows) qui lance un script PHP **en ligne de commande** :
+
+```
+0 6 10 * *   php /chemin/vers/web/scripts/cloturer.php
+│ │ │  │ │
+│ │ │  │ └─ tous les jours de la semaine
+│ │ │  └─── tous les mois
+│ │ └────── le 10
+│ └──────── à 6 h
+└────────── minute 0
+```
+
+### Ce que fait le script
+
+1. Refuse de tourner s'il n'est pas lancé en ligne de commande (`PHP_SAPI !== 'cli'`).
+2. Charge la configuration, la connexion PDO et le modèle, **exactement les mêmes fichiers que l'application web**. Aucune requête n'est dupliquée.
+3. Lit le mois à clôturer (par défaut le mois précédent) et le contrôle : format `AAAAMM`, mois de 01 à 12, **mois terminé uniquement** (on ne clôture jamais le mois en cours).
+4. Affiche les fiches concernées, puis exécute **une seule requête** :
+   ```sql
+   UPDATE fichefrais SET idEtat = 'CL', dateModif = CURDATE()
+   WHERE mois = ? AND idEtat = 'CR'
+   ```
+5. Renvoie un **code de retour** : `0` si tout va bien, `1` en cas d'erreur. Une tâche planifiée peut ainsi détecter un échec et alerter.
+
+L'option `--simulation` affiche ce qui serait fait sans rien modifier : utile pour vérifier avant, et pour la démonstration à l'oral.
+
+### Lien avec RG7
+
+Les deux règles clôturent des fiches, mais pas au même moment :
+- **RG7** (UC2) : quand un visiteur fait sa première saisie du mois N, **sa** fiche N-1 est clôturée.
+- **RG8** (UC6) : le 10, **toutes** les fiches restées en CR sont clôturées. Ce sont celles des visiteurs qui n'ont encore rien saisi le mois suivant.
+
+Les deux combinées garantissent qu'au début de la campagne, toutes les fiches du mois écoulé sont prêtes à être validées.
+
+### Sécurité
+
+- Le fichier est dans `web/scripts/`, **hors de `public/`** : aucune URL ne permet de l'atteindre (testé : 404).
+- Même si un serveur était mal configuré et exposait tout le dossier `web/`, le contrôle `PHP_SAPI` renvoie une erreur 403 (testé).
+- Le mois passe par une expression régulière puis par une requête préparée : `202611' OR 1=1` est refusé.
+
+### Tests effectués (tous OK)
+
+| Test | Résultat |
+|---|---|
+| `--simulation` sans mois | liste les 2 fiches de novembre en CR, ne modifie rien |
+| `202611` | 2 fiches passées en CL, `dateModif` = aujourd'hui, code 0 |
+| Relance sur le même mois | « rien à faire », code 0 |
+| Fiches des autres mois | inchangées |
+| `2026-11`, `202613`, `202611' OR 1=1` | « Mois invalide », code 1 |
+| Mois en cours, mois futur | « Refusé : on ne clôture que les mois terminés », code 1 |
+| Base de données arrêtée | message d'erreur, code 1 |
+| `config.php` absent | message explicite, code 1 |
+| Appel depuis le navigateur | 404 (hors de `public/`) ; 403 si le dossier était exposé |
+| Après clôture | les fiches apparaissent dans « à valider » chez la comptable, le visiteur ne peut plus les modifier |
+
+### Pour la démonstration (XAMPP sur Mac)
+
+```bash
+cd ~/Desktop/Cours/SLAM/BTSSIO-Applications/web
+/Applications/XAMPP/xamppfiles/bin/php scripts/cloturer.php --simulation
+/Applications/XAMPP/xamppfiles/bin/php scripts/cloturer.php
+```
 
 ## ⏭️ Étape 9 — UC4 Valider une fiche (branche `web/validation`)
 
@@ -275,6 +390,17 @@ git add docs/GUIDE-DEVELOPPEMENT.md
 git commit -m "[docs] guide : étape UC2"
 
 git push -u origin web/saisie-frais
+```
+
+### Étape 7 (UC3)
+
+```bash
+git checkout main
+git checkout -b web/consultation
+git add web docs/GUIDE-DEVELOPPEMENT.md
+git commit -m "[web] UC3 consultation des fiches : liste des mois filtrable, détail, frise des états"
+git push -u origin web/consultation
+git checkout main && git merge web/consultation && git push
 ```
 
 > Si tu n'as pas encore fusionné `web/authentification` dans `main`, fais-le d'abord (sinon la nouvelle branche ne contiendra pas la connexion).
