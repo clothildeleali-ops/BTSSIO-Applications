@@ -187,16 +187,78 @@ function estEntierPositif(string $valeur, int $longueurMax = 6): bool
 }
 
 /**
+ * "12,50" / "12.5" / "0" => true ; "", "-3", "12,505", "abc" => false.
+ * Montant en euros positif ou nul, 2 décimales max, virgule ou point.
+ */
+function estMontantValide(string $valeur): bool
+{
+    return (bool) preg_match('/^\d{1,8}([.,]\d{1,2})?$/', $valeur);
+}
+
+/** "12,50" => "12.50" : MySQL attend un point décimal. */
+function montantVersSql(string $valeur): string
+{
+    return str_replace(',', '.', $valeur);
+}
+
+// ---------------------------------------------------------------------
+// Frais forfaitisés : plafond, dépassement et montant remboursé (RG12 / RG13)
+// Une ligne = le résultat de getLignesFraisForfait() :
+//   quantite, montant (barème par unité), saisieMontant, montantDepense, surplusAccepte
+// ---------------------------------------------------------------------
+
+/** Plafond remboursable de la ligne : quantité × montant unitaire (ex. 8 repas × 25 € = 200 €). */
+function plafondLigne(array $ligne): float
+{
+    return round($ligne['quantite'] * $ligne['montant'], 2);
+}
+
+/** Dépassement du plafond en euros (0 si pas de dépassement, ou si c'est un forfait km). */
+function depassementLigne(array $ligne): float
+{
+    if (!$ligne['saisieMontant']) {
+        return 0.0;
+    }
+    return max(0.0, round((float) $ligne['montantDepense'] - plafondLigne($ligne), 2));
+}
+
+/**
+ * RG13 — montant remboursé pour une ligne forfaitisée :
+ *   - km : quantité × barème ;
+ *   - repas, nuitée : le montant dépensé, dans la limite du plafond ;
+ *     le surplus n'est remboursé que si le comptable l'a accepté.
+ */
+function montantRembourseLigne(array $ligne): float
+{
+    if (!$ligne['saisieMontant']) {
+        return plafondLigne($ligne);
+    }
+    $depense = (float) $ligne['montantDepense'];
+    return $ligne['surplusAccepte'] ? $depense : min($depense, plafondLigne($ligne));
+}
+
+/**
  * Récapitulatif d'une fiche pour l'affichage : même calcul que RG12, mais détaillé.
- * Partagé par la validation (UC4) et le suivi des paiements (UC5).
+ * Partagé par la saisie (UC2), la validation (UC4) et le suivi des paiements (UC5).
  *
- * @return array{forfait: float, retenus: float, refuses: float, nbRetenus: int}
+ * @return array{forfait: float, surplusAcceptes: float, surplusEnAttente: float,
+ *               retenus: float, refuses: float, nbRetenus: int}
+ *   forfait          : total remboursé sur les forfaits (surplus acceptés compris)
+ *   surplusAcceptes  : part de "forfait" qui dépasse les plafonds, acceptée par le comptable
+ *   surplusEnAttente : dépassements non acceptés (non remboursés tant que le comptable ne les accepte pas)
  */
 function recapitulerFiche(array $lignesForfait, array $lignesHorsForfait): array
 {
-    $recap = ['forfait' => 0.0, 'retenus' => 0.0, 'refuses' => 0.0, 'nbRetenus' => 0];
+    $recap = ['forfait' => 0.0, 'surplusAcceptes' => 0.0, 'surplusEnAttente' => 0.0,
+              'retenus' => 0.0, 'refuses' => 0.0, 'nbRetenus' => 0];
     foreach ($lignesForfait as $ligne) {
-        $recap['forfait'] += $ligne['quantite'] * $ligne['montant'];
+        $recap['forfait'] += montantRembourseLigne($ligne);
+        $depassement = depassementLigne($ligne);
+        if ($ligne['surplusAccepte']) {
+            $recap['surplusAcceptes'] += $depassement;
+        } else {
+            $recap['surplusEnAttente'] += $depassement;
+        }
     }
     foreach ($lignesHorsForfait as $ligne) {
         if ($ligne['refuse']) {
@@ -207,6 +269,59 @@ function recapitulerFiche(array $lignesForfait, array $lignesHorsForfait): array
         }
     }
     return $recap;
+}
+
+/**
+ * Contrôle des lignes forfaitisées envoyées par un formulaire (saisie UC2 et correction UC4).
+ * On parcourt les forfaits DE LA BASE : un champ ajouté à la main dans le HTML est ignoré.
+ *
+ * @param array $forfaits   résultat de getLignesFraisForfait()
+ * @param mixed $quantites  $_POST['quantites'] : ['REP' => '8', ...]
+ * @param mixed $montants   $_POST['montants']  : ['REP' => '231,40', ...]
+ * @return array{lignes: array, erreurs: array}
+ *   lignes  : ['REP' => ['quantite' => 8, 'montantDepense' => '231.40'], 'KM' => [..., 'montantDepense' => null]]
+ *   erreurs : ['REP' => ['quantite' => '...', 'montant' => '...']]
+ */
+function controlerLignesForfait(array $forfaits, mixed $quantites, mixed $montants): array
+{
+    $quantites = is_array($quantites) ? $quantites : [];
+    $montants = is_array($montants) ? $montants : [];
+    $lignes = [];
+    $erreurs = [];
+
+    foreach ($forfaits as $forfait) {
+        $id = $forfait['id'];
+        $quantite = trim((string) (is_scalar($quantites[$id] ?? null) ? $quantites[$id] : ''));
+        $montant = trim((string) (is_scalar($montants[$id] ?? null) ? $montants[$id] : ''));
+
+        if (!estEntierPositif($quantite)) {
+            $erreurs[$id]['quantite'] = 'Valeur numérique attendue';
+        }
+
+        $montantSql = null;
+        if ($forfait['saisieMontant']) {
+            if ($montant === '' && $quantite === '0') {
+                $montant = '0';                       // rien dépensé : champ vide accepté
+            }
+            if ($montant === '') {
+                $erreurs[$id]['montant'] = 'Saisissez le montant dépensé';
+            } elseif (!estMontantValide($montant)) {
+                $erreurs[$id]['montant'] = 'Montant invalide (ex : 48,50)';
+            } elseif (estEntierPositif($quantite)) {
+                $montantSql = montantVersSql($montant);
+                if ($quantite === '0' && (float) $montantSql > 0) {
+                    $erreurs[$id]['quantite'] = 'Indiquez la quantité correspondant à ce montant';
+                } elseif ((int) $quantite > 0 && (float) $montantSql == 0) {
+                    $erreurs[$id]['montant'] = 'Saisissez le montant dépensé';
+                }
+            }
+        }
+
+        if (!isset($erreurs[$id])) {
+            $lignes[$id] = ['quantite' => (int) $quantite, 'montantDepense' => $montantSql];
+        }
+    }
+    return ['lignes' => $lignes, 'erreurs' => $erreurs];
 }
 
 // ---------------------------------------------------------------------

@@ -5,7 +5,10 @@
  *
  * Actions :
  *   (aucune)             GET  afficher la fiche du mois
- *   majForfait           POST enregistrer les quantités forfaitisées
+ *   majForfait           POST enregistrer quantités et montants dépensés (frais forfaitisés)
+ *   ajouterJustificatifs POST déposer un ou plusieurs justificatifs pour un type de frais
+ *   supprimerJustificatif POST retirer un justificatif déposé
+ *   majCommentaire       POST enregistrer le commentaire pour le service comptable
  *   ajouterHorsForfait   POST ajouter une ligne hors forfait
  *   supprimerHorsForfait POST supprimer une ligne hors forfait
  *
@@ -24,15 +27,23 @@ $idVisiteur = $_SESSION['idUtilisateur'];
 $mois = getMoisCourant();
 
 // Valeurs par défaut transmises à la vue
-$erreursForfait = [];      // ['ETP' => 'Valeur numérique attendue', ...]
+$erreursForfait = [];      // ['REP' => ['quantite' => '...', 'montant' => '...'], ...]
 $erreursHorsForfait = [];  // ['date' => '...', 'libelle' => '...', 'montant' => '...']
-$saisieForfait = null;     // quantités saisies à réafficher en cas d'erreur
+$saisieForfait = null;     // ['quantites' => [...], 'montants' => [...]] à réafficher en cas d'erreur
+$saisieCommentaire = null; // commentaire à réafficher en cas d'erreur
+$erreurCommentaire = null;
 $saisieHorsForfait = ['date' => '', 'libelle' => '', 'montant' => ''];
 
 // ---------------------------------------------------------------------
 // Traitement des formulaires (POST)
 // ---------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Fichiers plus lourds que post_max_size (php.ini) : PHP vide alors $_POST ET $_FILES,
+    // le jeton CSRF disparaît aussi. On l'explique plutôt que d'afficher « Formulaire expiré ».
+    if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > tailleMaxPost()) {
+        ajouterMessage('erreur', 'Envoi trop volumineux : déposez moins de fichiers à la fois (5 Mo maximum par fichier).');
+        rediriger('saisirFrais');
+    }
     verifierJetonCsrf();
 
     $fiche = getFicheFrais($idVisiteur, $mois);
@@ -46,30 +57,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     switch ($action) {
 
         case 'majForfait':
-            $saisieForfait = $_POST['quantites'] ?? [];
-            if (!is_array($saisieForfait)) {
-                $saisieForfait = [];
-            }
-
-            // On parcourt les forfaits DE LA BASE (pas ceux envoyés par le formulaire) :
-            // un champ ajouté à la main dans le HTML serait simplement ignoré.
-            $quantites = [];
-            foreach (getLignesFraisForfait($idVisiteur, $mois) as $forfait) {
-                $valeur = trim((string) ($saisieForfait[$forfait['id']] ?? ''));
-                if (!estEntierPositif($valeur)) {
-                    $erreursForfait[$forfait['id']] = 'Valeur numérique attendue';
-                } else {
-                    $quantites[$forfait['id']] = (int) $valeur;
-                }
-            }
+            $saisieForfait = ['quantites' => $_POST['quantites'] ?? [], 'montants' => $_POST['montants'] ?? []];
+            $controle = controlerLignesForfait(
+                getLignesFraisForfait($idVisiteur, $mois),
+                $saisieForfait['quantites'],
+                $saisieForfait['montants']
+            );
+            $erreursForfait = $controle['erreurs'];
 
             if (empty($erreursForfait)) {
                 creerFicheSiPremiereSaisie($idVisiteur, $mois, $fiche);
-                majLignesFraisForfait($idVisiteur, $mois, $quantites);
-                ajouterMessage('succes', 'Les quantités ont été enregistrées.');
+                majLignesFraisForfait($idVisiteur, $mois, $controle['lignes']);
+                ajouterMessage('succes', 'Les frais forfaitisés ont été enregistrés.');
                 rediriger('saisirFrais');
             }
             break;   // erreurs : on continue vers l'affichage
+
+        case 'ajouterJustificatifs':
+            // Type de frais : contrôle par liste blanche (les forfaits de la base)
+            $idFrais = $_POST['idFrais'] ?? '';
+            $typesFrais = array_column(getLignesFraisForfait($idVisiteur, $mois), 'id');
+            $fichiers = listeFichiersEnvoyes($_FILES['justificatifs'] ?? null);
+
+            if (!in_array($idFrais, $typesFrais, true)) {
+                ajouterMessage('erreur', 'Choisissez le type de frais concerné par ce justificatif.');
+            } elseif (empty($fichiers)) {
+                ajouterMessage('erreur', 'Choisissez au moins un fichier (photo du ticket ou PDF).');
+            } elseif (count($fichiers) > JUSTIFICATIF_NB_MAX) {
+                ajouterMessage('erreur', 'Déposez au maximum ' . JUSTIFICATIF_NB_MAX . ' fichiers à la fois.');
+            } else {
+                creerFicheSiPremiereSaisie($idVisiteur, $mois, $fiche);
+                $nbDeposes = 0;
+                foreach ($fichiers as $fichier) {
+                    $resultat = traiterJustificatif($fichier, $idVisiteur, $mois);
+                    if (isset($resultat['erreur'])) {
+                        ajouterMessage('erreur', $resultat['erreur']);
+                        continue;   // les autres fichiers sont quand même traités
+                    }
+                    try {
+                        ajouterJustificatif($idVisiteur, $mois, $idFrais, $resultat['fichier'], nomOrigineJustificatif($fichier['name']));
+                    } catch (PDOException $e) {
+                        supprimerFichierJustificatif($resultat['fichier']);   // pas de fichier orphelin si la base échoue
+                        throw $e;
+                    }
+                    $nbDeposes++;
+                }
+                if ($nbDeposes > 0) {
+                    ajouterMessage('succes', $nbDeposes > 1 ? "$nbDeposes justificatifs déposés." : 'Justificatif déposé.');
+                }
+            }
+            rediriger('saisirFrais');
+
+        case 'supprimerJustificatif':
+            $idJustificatif = filter_var($_POST['idJustificatif'] ?? '', FILTER_VALIDATE_INT);
+            $fichier = $idJustificatif !== false ? supprimerJustificatif($idJustificatif, $idVisiteur, $mois) : null;
+            if ($fichier !== null) {
+                supprimerFichierJustificatif($fichier);
+                ajouterMessage('succes', 'Le justificatif a été retiré.');
+            } else {
+                ajouterMessage('erreur', 'Justificatif introuvable sur votre fiche du mois.');
+            }
+            rediriger('saisirFrais');
+
+        case 'majCommentaire':
+            $saisieCommentaire = trim((string) (is_string($_POST['commentaire'] ?? null) ? $_POST['commentaire'] : ''));
+            if (mb_strlen($saisieCommentaire) > 500) {
+                $erreurCommentaire = 'Le commentaire ne doit pas dépasser 500 caractères';
+                break;
+            }
+            creerFicheSiPremiereSaisie($idVisiteur, $mois, $fiche);
+            majCommentaire($idVisiteur, $mois, $saisieCommentaire !== '' ? $saisieCommentaire : null);
+            ajouterMessage('succes', $saisieCommentaire !== '' ? 'Le commentaire a été enregistré.' : 'Le commentaire a été effacé.');
+            rediriger('saisirFrais');
 
         case 'ajouterHorsForfait':
             $saisieHorsForfait = [
@@ -82,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($erreursHorsForfait)) {
                 creerFicheSiPremiereSaisie($idVisiteur, $mois, $fiche);
                 // "12,50" -> "12.50" : MySQL attend un point décimal
-                $montant = str_replace(',', '.', $saisieHorsForfait['montant']);
+                $montant = montantVersSql($saisieHorsForfait['montant']);
                 ajouterHorsForfait($idVisiteur, $mois, $saisieHorsForfait['date'], $saisieHorsForfait['libelle'], $montant);
                 ajouterMessage('succes', 'La ligne hors forfait a été ajoutée.');
                 rediriger('saisirFrais');
@@ -110,29 +169,22 @@ $fiche = getFicheFrais($idVisiteur, $mois);
 $lignesForfait = getLignesFraisForfait($idVisiteur, $mois);
 $lignesHorsForfait = getLignesHorsForfait($idVisiteur, $mois);
 
-// Récapitulatif : total provisoire = forfaits + hors forfait non refusés (même calcul que RG12)
-$totalForfait = 0;
-foreach ($lignesForfait as $ligne) {
-    $totalForfait += $ligne['quantite'] * $ligne['montant'];
-}
-$totalHorsForfait = 0;
-foreach ($lignesHorsForfait as $ligne) {
-    if (!$ligne['refuse']) {
-        $totalHorsForfait += $ligne['montant'];
-    }
-}
+// Récapitulatif : même calcul que RG12 / RG13 (surplus pas encore accepté = non compté)
+$recap = recapitulerFiche($lignesForfait, $lignesHorsForfait);
 
 afficherVue('v_saisirFrais', [
     'mois'               => $mois,
     'fiche'              => $fiche,
     'lignesForfait'      => $lignesForfait,
     'lignesHorsForfait'  => $lignesHorsForfait,
-    'totalForfait'       => $totalForfait,
-    'totalHorsForfait'   => $totalHorsForfait,
+    'justificatifs'      => $fiche ? getJustificatifs($idVisiteur, $mois) : [],
+    'recap'              => $recap,
     'erreursForfait'     => $erreursForfait,
     'erreursHorsForfait' => $erreursHorsForfait,
     'saisieForfait'      => $saisieForfait,
     'saisieHorsForfait'  => $saisieHorsForfait,
+    'commentaire'        => $saisieCommentaire ?? ($fiche['commentaire'] ?? ''),
+    'erreurCommentaire'  => $erreurCommentaire,
     'modifiable'         => !$fiche || $fiche['idEtat'] === 'CR',
 ], 'Saisir mes frais');
 
@@ -186,8 +238,7 @@ function controlerHorsForfait(array $saisie): array
     // --- Montant : nombre positif, 2 décimales max, virgule ou point acceptés ---
     if ($saisie['montant'] === '') {
         $erreurs['montant'] = 'Le champ montant doit être renseigné';
-    } elseif (!preg_match('/^\d{1,8}([.,]\d{1,2})?$/', $saisie['montant'])
-              || (float) str_replace(',', '.', $saisie['montant']) <= 0) {
+    } elseif (!estMontantValide($saisie['montant']) || (float) montantVersSql($saisie['montant']) <= 0) {
         $erreurs['montant'] = 'Valeur numérique attendue';
     }
 

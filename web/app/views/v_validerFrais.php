@@ -3,8 +3,9 @@
  * Vue : valider une fiche de frais (maquette écran 6).
  *
  * Variables : $visiteurs, $moisDisponibles, $idVisiteur, $mois, $visiteurChoisi, $fiche,
- *             $lignesForfait, $lignesHorsForfait, $totalForfait, $totalRetenus, $totalRefuses,
- *             $erreursForfait, $saisieForfait, $modifiable, $fichesAValider, $moisSuivant
+ *             $lignesForfait, $lignesHorsForfait, $recap (voir recapitulerFiche()),
+ *             $justificatifs (par type de frais), $nbDeposes, $erreursForfait, $saisieForfait,
+ *             $modifiable, $fichesAValider, $moisSuivant
  */
 
 // Champs cachés communs à tous les formulaires d'action : jeton CSRF + fiche concernée
@@ -12,6 +13,9 @@ $champsFiche = champCsrf()
     . '<input type="hidden" name="visiteur" value="' . e($idVisiteur) . '">'
     . '<input type="hidden" name="mois" value="' . e($mois) . '">';
 $urlAction = fn(string $action): string => url('validerFrais', $action);
+$libellesFrais = array_column($lignesForfait, 'libelle', 'id');
+// Frais forfaitisés qui dépassent leur plafond : le comptable décide pour chacun (RG13)
+$lignesEnDepassement = array_filter($lignesForfait, fn(array $l): bool => depassementLigne($l) > 0);
 ?>
 <p class="fil"><a href="<?= e(url('accueil')) ?>">Accueil</a> / Valider les fiches</p>
 <h1>Valider une fiche de frais</h1>
@@ -95,34 +99,65 @@ $urlAction = fn(string $action): string => url('validerFrais', $action);
         </p>
     <?php endif; ?>
 
-    <!-- ================= Frais forfaitisés : correction des quantités ================= -->
+    <?php if ($fiche['commentaire'] !== null): ?>
+    <!-- ================= Commentaire laissé par le visiteur ================= -->
+    <section class="carte">
+        <h2>Commentaire du visiteur</h2>
+        <p class="commentaire"><?= nl2br(e($fiche['commentaire'])) ?></p>
+    </section>
+    <?php endif; ?>
+
+    <!-- ================= Frais forfaitisés : correction quantités / montants ================= -->
     <section class="carte">
         <h2>Frais forfaitisés</h2>
-        <p class="sous-titre">Corrigez les quantités si nécessaire.</p>
+        <p class="sous-titre">Comparez avec les justificatifs et corrigez si nécessaire. Un montant en rouge dépasse son plafond (quantité × montant unitaire).</p>
         <form method="post" action="<?= e($urlAction('majForfait')) ?>">
             <?= $champsFiche ?>
-            <table class="tableau tableau-adaptatif">
+            <table class="tableau tableau-adaptatif tableau-forfait">
                 <thead>
-                    <tr><th>Type</th><th class="nombre">Montant unitaire</th><th class="nombre">Quantité</th><th class="nombre">Total</th></tr>
+                    <tr><th>Type</th><th class="nombre">Montant unitaire</th><th class="nombre">Quantité</th><th class="nombre">Plafond</th><th class="nombre">Dépensé</th><th class="nombre">Remboursé</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($lignesForfait as $ligne):
                     $id = $ligne['id'];
-                    $valeur = $saisieForfait[$id] ?? $ligne['quantite'];
+                    $quantite = $saisieForfait['quantites'][$id] ?? $ligne['quantite'];
+                    $montant = $saisieForfait['montants'][$id] ?? number_format((float) $ligne['montantDepense'], 2, ',', '');
+                    $nbJustificatifs = count($justificatifs[$id] ?? []);
                 ?>
-                    <tr>
-                        <td data-label="Type"><span class="code"><?= e($id) ?></span> <?= e($ligne['libelle']) ?></td>
-                        <td data-label="Montant unitaire" class="nombre"><?= e(formatMontant($ligne['montant'])) ?></td>
-                        <td data-label="Quantité" class="nombre">
-                            <input type="text" inputmode="numeric" name="quantites[<?= e($id) ?>]"
-                                   class="champ-quantite <?= isset($erreursForfait[$id]) ? 'champ-erreur' : '' ?>"
-                                   value="<?= e(is_scalar($valeur) ? $valeur : '') ?>"
-                                   aria-label="Quantité <?= e($ligne['libelle']) ?>" <?= $modifiable ? '' : 'disabled' ?>>
-                            <?php if (isset($erreursForfait[$id])): ?>
-                                <small class="texte-erreur"><?= e($erreursForfait[$id]) ?></small>
+                    <tr class="<?= depassementLigne($ligne) > 0 ? 'depassement' : '' ?>">
+                        <td data-label="Type">
+                            <span class="code"><?= e($id) ?></span> <?= e($ligne['libelle']) ?>
+                            <?php if ($nbJustificatifs > 0): ?>
+                                <small class="info-justificatifs"><?= e($nbJustificatifs) ?> justificatif<?= $nbJustificatifs > 1 ? 's' : '' ?></small>
+                            <?php elseif ($ligne['saisieMontant'] && $ligne['quantite'] > 0): ?>
+                                <small class="info-justificatifs manquant">Aucun justificatif déposé</small>
                             <?php endif; ?>
                         </td>
-                        <td data-label="Total" class="nombre"><strong><?= e(formatMontant($ligne['quantite'] * $ligne['montant'])) ?></strong></td>
+                        <td data-label="Montant unitaire" class="nombre"><?= e(formatMontant($ligne['montant'])) ?><?= $ligne['saisieMontant'] ? ' max.' : ' / km' ?></td>
+                        <td data-label="Quantité" class="nombre">
+                            <input type="text" inputmode="numeric" name="quantites[<?= e($id) ?>]"
+                                   class="champ-quantite <?= isset($erreursForfait[$id]['quantite']) ? 'champ-erreur' : '' ?>"
+                                   value="<?= e(is_scalar($quantite) ? $quantite : '') ?>"
+                                   aria-label="Quantité <?= e($ligne['libelle']) ?>" <?= $modifiable ? '' : 'disabled' ?>>
+                            <?php if (isset($erreursForfait[$id]['quantite'])): ?>
+                                <small class="texte-erreur"><?= e($erreursForfait[$id]['quantite']) ?></small>
+                            <?php endif; ?>
+                        </td>
+                        <td data-label="Plafond" class="nombre cellule-plafond"><?= e(formatMontant(plafondLigne($ligne))) ?></td>
+                        <td data-label="Dépensé" class="nombre">
+                            <?php if ($ligne['saisieMontant']): ?>
+                                <input type="text" inputmode="decimal" name="montants[<?= e($id) ?>]"
+                                       class="champ-montant <?= isset($erreursForfait[$id]['montant']) ? 'champ-erreur' : '' ?>"
+                                       value="<?= e(is_scalar($montant) ? $montant : '') ?>"
+                                       aria-label="Montant dépensé <?= e($ligne['libelle']) ?>" <?= $modifiable ? '' : 'disabled' ?>>
+                                <?php if (isset($erreursForfait[$id]['montant'])): ?>
+                                    <small class="texte-erreur"><?= e($erreursForfait[$id]['montant']) ?></small>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span class="discret">calculé</span>
+                            <?php endif; ?>
+                        </td>
+                        <td data-label="Remboursé" class="nombre"><strong><?= e(formatMontant(montantRembourseLigne($ligne))) ?></strong></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -133,6 +168,53 @@ $urlAction = fn(string $action): string => url('validerFrais', $action);
                 </div>
             <?php endif; ?>
         </form>
+
+        <?php if (!empty($lignesEnDepassement)): ?>
+        <!-- RG13 : décision du comptable sur chaque dépassement de plafond -->
+        <h3>Dépassements de plafond</h3>
+        <?php foreach ($lignesEnDepassement as $ligne): ?>
+            <div class="decision-surplus">
+                <div>
+                    <?php if ($ligne['surplusAccepte']): ?><span class="badge badge-accepte">Accepté</span><?php else: ?><span class="badge badge-refuse">Non remboursé</span><?php endif; ?>
+                    <strong><?= e($ligne['libelle']) ?></strong> :
+                    <span class="montant-refuse"><?= e(formatMontant($ligne['montantDepense'])) ?></span> dépensés pour un plafond de
+                    <?= e(formatMontant(plafondLigne($ligne))) ?>, soit <strong><?= e(formatMontant(depassementLigne($ligne))) ?></strong> de dépassement.
+                </div>
+                <?php if ($modifiable): ?>
+                    <form method="post" action="<?= e($urlAction($ligne['surplusAccepte'] ? 'refuserSurplus' : 'accepterSurplus')) ?>">
+                        <?= $champsFiche ?><input type="hidden" name="idFrais" value="<?= e($ligne['id']) ?>">
+                        <?php if ($ligne['surplusAccepte']): ?>
+                            <button type="submit" class="bouton bouton-petit bouton-contour">Refuser le dépassement</button>
+                        <?php else: ?>
+                            <button type="submit" class="bouton bouton-petit bouton-plein">Accepter le dépassement</button>
+                        <?php endif; ?>
+                    </form>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+        <?php endif; ?>
+    </section>
+
+    <!-- ================= Justificatifs déposés par le visiteur ================= -->
+    <section class="carte">
+        <h2>Justificatifs déposés</h2>
+        <?php if (empty($justificatifs)): ?>
+            <p class="discret">Le visiteur n'a déposé aucun justificatif sur cette fiche.</p>
+        <?php else: ?>
+            <?php foreach ($justificatifs as $idFrais => $liste): ?>
+                <h3 class="titre-justificatifs"><span class="code"><?= e($idFrais) ?></span> <?= e($libellesFrais[$idFrais] ?? $idFrais) ?></h3>
+                <ul class="liste-justificatifs">
+                <?php foreach ($liste as $justificatif): ?>
+                    <li>
+                        <a href="<?= e(url('justificatif', '', ['id' => $justificatif['id']])) ?>" target="_blank" rel="noopener">
+                            <?= icone('fiches') ?> <?= e($justificatif['nomOrigine']) ?>
+                        </a>
+                        <small class="discret">déposé le <?= e(formatDate($justificatif['dateDepot'])) ?></small>
+                    </li>
+                <?php endforeach; ?>
+                </ul>
+            <?php endforeach; ?>
+        <?php endif; ?>
     </section>
 
     <!-- ================= Frais hors forfait : refus / report ================= -->
@@ -195,17 +277,24 @@ $urlAction = fn(string $action): string => url('validerFrais', $action);
         <?= $champsFiche ?>
         <label for="nb-justificatifs" class="label-bloc">Nombre de justificatifs reçus</label>
         <input type="text" inputmode="numeric" id="nb-justificatifs" name="nbJustificatifs" class="champ-quantite"
-               value="<?= e($fiche['nbJustificatifs']) ?>" required>
+               value="<?= e($fiche['nbJustificatifs'] ?: $nbDeposes) ?>" required>
+        <small><?= e($nbDeposes) ?> déposé<?= $nbDeposes > 1 ? 's' : '' ?> en ligne, à compléter avec les factures papier des hors forfait.</small>
     <?php else: ?>
         <p><span>Justificatifs pris en compte</span> <strong><?= e($fiche['nbJustificatifs']) ?></strong></p>
     <?php endif; ?>
 
-        <p><span>Forfaitisés</span> <strong><?= e(formatMontant($totalForfait)) ?></strong></p>
-        <p><span>Hors forfait retenus</span> <strong><?= e(formatMontant($totalRetenus)) ?></strong></p>
-        <p><span>Hors forfait refusés</span> <strong class="montant-refuse">− <?= e(formatMontant($totalRefuses)) ?></strong></p>
+        <p><span>Forfaitisés</span> <strong><?= e(formatMontant($recap['forfait'])) ?></strong></p>
+        <?php if ($recap['surplusAcceptes'] > 0): ?>
+            <p><span>dont dépassements acceptés</span> <strong><?= e(formatMontant($recap['surplusAcceptes'])) ?></strong></p>
+        <?php endif; ?>
+        <?php if ($recap['surplusEnAttente'] > 0): ?>
+            <p><span>Dépassements non remboursés</span> <strong class="montant-refuse">− <?= e(formatMontant($recap['surplusEnAttente'])) ?></strong></p>
+        <?php endif; ?>
+        <p><span>Hors forfait retenus</span> <strong><?= e(formatMontant($recap['retenus'])) ?></strong></p>
+        <p><span>Hors forfait refusés</span> <strong class="montant-refuse">− <?= e(formatMontant($recap['refuses'])) ?></strong></p>
         <p class="total">
             <span>Montant <?= $fiche['montantValide'] !== null ? 'validé' : 'à valider' ?></span>
-            <strong><?= e(formatMontant($fiche['montantValide'] ?? ($totalForfait + $totalRetenus))) ?></strong>
+            <strong><?= e(formatMontant($fiche['montantValide'] ?? ($recap['forfait'] + $recap['retenus']))) ?></strong>
         </p>
 
     <?php if ($modifiable): ?>

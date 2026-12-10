@@ -51,11 +51,13 @@ if ($moisAffiche !== null && $moisAffiche >= $moisMin) {
 
 $lignesForfait = [];
 $lignesHorsForfait = [];
+$justificatifs = [];
 $total = 0.0;
 
 if ($fiche) {
     $lignesForfait = getLignesFraisForfait($idVisiteur, $moisAffiche);
     $lignesHorsForfait = getLignesHorsForfait($idVisiteur, $moisAffiche);
+    $justificatifs = getJustificatifs($idVisiteur, $moisAffiche);
     // Fiche validée : montant figé en base. Sinon : total provisoire calculé (RG12).
     $total = $fiche['montantValide'] !== null
         ? (float) $fiche['montantValide']
@@ -69,6 +71,7 @@ afficherVue('v_consulterFrais', [
     'fiche'             => $fiche,
     'lignesForfait'     => $lignesForfait,
     'lignesHorsForfait' => $lignesHorsForfait,
+    'justificatifs'     => $justificatifs,
     'total'             => $total,
     'filtreAnnee'       => $filtreAnnee,
     'filtreEtat'        => $filtreEtat,

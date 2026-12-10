@@ -3,7 +3,7 @@
  * Vue : consulter mes fiches (maquette écran 4).
  *
  * Variables : $listeMois, $moisAffiche, $moisDemande, $fiche (array|false),
- *             $lignesForfait, $lignesHorsForfait, $total, $filtreAnnee, $filtreEtat,
+ *             $lignesForfait, $lignesHorsForfait, $justificatifs, $total, $filtreAnnee, $filtreEtat,
  *             $anneesPossibles, $etatsPossibles, $moisMin, $modifiable
  */
 
@@ -124,24 +124,57 @@ $rangActuel = $fiche ? array_search($fiche['idEtat'], array_keys($etapes), true)
         </ol>
     </section>
 
-    <!-- Frais forfaitisés -->
+    <!-- Frais forfaitisés : dépensé, plafond, remboursé (RG13) -->
     <section class="carte">
         <h2>Frais forfaitisés</h2>
-        <table class="tableau tableau-adaptatif">
+        <table class="tableau tableau-adaptatif tableau-compact">
             <thead>
-                <tr><th>Type</th><th class="nombre">Quantité</th><th class="nombre">Montant unitaire</th><th class="nombre">Total</th></tr>
+                <tr><th>Type</th><th class="nombre">Quantité</th><th class="nombre">Plafond</th><th class="nombre">Dépensé</th><th class="nombre">Remboursé</th></tr>
             </thead>
             <tbody>
-            <?php foreach ($lignesForfait as $ligne): ?>
-                <tr>
+            <?php foreach ($lignesForfait as $ligne):
+                $depassement = depassementLigne($ligne); ?>
+                <tr class="<?= $depassement > 0 ? 'depassement' : '' ?>">
                     <td data-label="Type"><span class="code"><?= e($ligne['id']) ?></span> <?= e($ligne['libelle']) ?></td>
-                    <td data-label="Quantité" class="nombre"><?= e($ligne['quantite']) ?><?= $ligne['id'] === 'KM' ? ' km' : '' ?></td>
-                    <td data-label="Montant unitaire" class="nombre"><?= e(formatMontant($ligne['montant'])) ?></td>
-                    <td data-label="Total" class="nombre"><strong><?= e(formatMontant($ligne['quantite'] * $ligne['montant'])) ?></strong></td>
+                    <td data-label="Quantité" class="nombre"><?= e($ligne['quantite']) ?><?= $ligne['saisieMontant'] ? '' : ' km' ?></td>
+                    <td data-label="Plafond" class="nombre"><?= e(formatMontant(plafondLigne($ligne))) ?></td>
+                    <td data-label="Dépensé" class="nombre">
+                        <?php if ($ligne['saisieMontant']): ?>
+                            <span class="montant-depense"><?= e(formatMontant($ligne['montantDepense'])) ?></span>
+                            <?php if ($depassement > 0): ?>
+                                <small class="texte-depassement">
+                                    <?= $ligne['surplusAccepte'] ? 'Dépassement accepté' : (in_array($fiche['idEtat'], ['VA', 'RB'], true) ? 'Dépassement non remboursé' : 'Dépassement soumis au comptable') ?>
+                                    (<?= e(formatMontant($depassement)) ?>)
+                                </small>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <span class="discret">au barème</span>
+                        <?php endif; ?>
+                    </td>
+                    <td data-label="Remboursé" class="nombre"><strong><?= e(formatMontant(montantRembourseLigne($ligne))) ?></strong></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
+
+        <?php if (!empty($justificatifs)):
+            $libellesFrais = array_column($lignesForfait, 'libelle', 'id'); ?>
+            <h3>Justificatifs déposés</h3>
+            <ul class="liste-justificatifs">
+            <?php foreach ($justificatifs as $idFrais => $liste): foreach ($liste as $justificatif): ?>
+                <li>
+                    <span class="code"><?= e($idFrais) ?></span>
+                    <a href="<?= e(url('justificatif', '', ['id' => $justificatif['id']])) ?>" target="_blank" rel="noopener"><?= e($justificatif['nomOrigine']) ?></a>
+                    <small class="discret"><?= e($libellesFrais[$idFrais] ?? '') ?> · déposé le <?= e(formatDate($justificatif['dateDepot'])) ?></small>
+                </li>
+            <?php endforeach; endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <?php if ($fiche['commentaire'] !== null): ?>
+            <h3>Votre commentaire</h3>
+            <p class="commentaire"><?= nl2br(e($fiche['commentaire'])) ?></p>
+        <?php endif; ?>
     </section>
 
     <!-- Frais hors forfait (refusés : barrés + badge, RG4) -->

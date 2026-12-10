@@ -7,7 +7,9 @@
  * en champs cachés POST pour les actions.
  *
  * Actions (toutes en POST + jeton CSRF, et seulement si la fiche est à l'état CL) :
- *   majForfait            corriger les quantités forfaitisées (RG10 : non historisé)
+ *   majForfait            corriger quantités et montants dépensés (RG10 : non historisé)
+ *   accepterSurplus       rembourser le dépassement de plafond d'un frais forfaitisé (RG13)
+ *   refuserSurplus        ne rembourser que le plafond (décision par défaut)
  *   refuserHorsForfait    refuser une ligne hors forfait (RG4)
  *   retablirHorsForfait   annuler un refus fait par erreur
  *   reporterHorsForfait   reporter une ligne sur le mois suivant (RG5)
@@ -60,23 +62,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     switch ($action) {
 
         case 'majForfait':
-            $saisieForfait = is_array($_POST['quantites'] ?? null) ? $_POST['quantites'] : [];
-            $quantites = [];
-            // Forfaits lus EN BASE : un champ ajouté à la main dans le HTML est ignoré
-            foreach (getLignesFraisForfait($idVisiteur, $mois) as $forfait) {
-                $valeur = trim((string) ($saisieForfait[$forfait['id']] ?? ''));
-                if (estEntierPositif($valeur)) {
-                    $quantites[$forfait['id']] = (int) $valeur;
-                } else {
-                    $erreursForfait[$forfait['id']] = 'Valeur numérique attendue';
-                }
-            }
+            $saisieForfait = ['quantites' => $_POST['quantites'] ?? [], 'montants' => $_POST['montants'] ?? []];
+            $controle = controlerLignesForfait(
+                getLignesFraisForfait($idVisiteur, $mois),
+                $saisieForfait['quantites'],
+                $saisieForfait['montants']
+            );
+            $erreursForfait = $controle['erreurs'];
             if (empty($erreursForfait)) {
-                majLignesFraisForfait($idVisiteur, $mois, $quantites);
+                majLignesFraisForfait($idVisiteur, $mois, $controle['lignes']);
                 ajouterMessage('succes', 'Correction enregistrée.');
                 rediriger('validerFrais', '', $parametresFiche);
             }
             break;   // erreurs : on réaffiche la page avec les valeurs saisies
+
+        case 'accepterSurplus':
+        case 'refuserSurplus':
+            $accepter = $action === 'accepterSurplus';
+            $idFrais = $_POST['idFrais'] ?? '';
+            if (is_string($idFrais) && changerSurplus($idFrais, $idVisiteur, $mois, $accepter)) {
+                ajouterMessage('succes', $accepter
+                    ? 'Dépassement accepté : le montant dépensé sera remboursé en totalité.'
+                    : 'Dépassement refusé : seul le plafond sera remboursé.');
+            } else {
+                ajouterMessage('erreur', 'Frais introuvable sur cette fiche.');
+            }
+            rediriger('validerFrais', '', $parametresFiche);
 
         case 'refuserHorsForfait':
         case 'retablirHorsForfait':
@@ -140,9 +151,9 @@ afficherVue('v_validerFrais', [
     'fiche'             => $fiche,
     'lignesForfait'     => $lignesForfait,
     'lignesHorsForfait' => $lignesHorsForfait,
-    'totalForfait'      => $recap['forfait'],
-    'totalRetenus'      => $recap['retenus'],
-    'totalRefuses'      => $recap['refuses'],
+    'recap'             => $recap,
+    'justificatifs'     => $fiche ? getJustificatifs($idVisiteur, $mois) : [],
+    'nbDeposes'         => $fiche ? compterJustificatifs($idVisiteur, $mois) : 0,
     'erreursForfait'    => $erreursForfait,
     'saisieForfait'     => $saisieForfait,
     'modifiable'        => $fiche && $fiche['idEtat'] === 'CL',

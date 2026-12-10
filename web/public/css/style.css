@@ -170,12 +170,12 @@ img.avatar { object-fit: cover; background: #fff; }   /* photo de profil à la p
 .bouton-petit   { padding: .35rem .75rem; font-size: .875rem; }
 .actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }
 
-input[type=text], input[type=password], input[type=date], select {
+input[type=text], input[type=password], input[type=date], select, textarea {
     font: inherit; color: var(--texte);
     padding: .5rem .7rem; min-height: 38px;
     border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface);
 }
-input:focus, select:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 3px var(--bleu-pale); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 3px var(--bleu-pale); }
 input:disabled { background: var(--fond); color: var(--gris); }
 .champ-erreur { border-color: var(--rouge) !important; background: var(--rouge-clair) !important; }
 .texte-erreur { display: block; color: var(--rouge); font-size: .8rem; margin-top: .25rem; }
@@ -330,6 +330,7 @@ input:disabled { background: var(--fond); color: var(--gris); }
 .recap { position: sticky; top: 1.5rem; }
 .recap p { display: flex; justify-content: space-between; margin: .5rem 0; color: var(--gris); }
 .recap p strong { color: var(--texte); }
+.recap p strong { white-space: nowrap; }
 .recap .total { border-top: 1px solid var(--bordure); padding-top: .9rem; margin-top: .9rem; color: var(--texte); font-weight: 600; }
 .recap .total strong { font-size: 1.4rem; color: var(--bleu-nuit); }
 .recap small { color: var(--gris); display: block; margin-top: .6rem; }
@@ -465,6 +466,42 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--bleu); outline-
 .grille-consultation > *, .grille-saisie > *, .infos-fiche > *, .kpis > *, .banniere > * { min-width: 0; }
 
 /* Tablette : le menu latéral devient une barre en haut */
+/* ---------------------------------------------------------------------
+   Frais réels plafonnés, justificatifs et commentaire (saisie + validation)
+   --------------------------------------------------------------------- */
+.champ-montant { width: 110px; text-align: right; }
+.cellule-plafond { color: var(--gris); }
+/* Dépassement du plafond : le montant dépensé passe en rouge (RG13) */
+.depassement .champ-montant { border-color: var(--rouge); background: var(--rouge-clair); color: var(--rouge); font-weight: 600; }
+.depassement .montant-depense { color: var(--rouge); font-weight: 600; }
+.texte-depassement { display: block; color: var(--rouge); font-size: .8rem; margin-top: .25rem; }
+.texte-depassement[hidden] { display: none; }
+.alerte-depassement { background: var(--rouge-clair); color: var(--rouge); margin-top: 1rem; }
+.info-justificatifs { display: block; color: var(--gris); font-size: .8rem; margin-top: .2rem; }
+.info-justificatifs.manquant { color: var(--orange); font-weight: 600; }
+
+.titre-justificatifs { font-size: .95rem; margin: 1rem 0 .4rem; }
+.liste-justificatifs { list-style: none; margin: 0; padding: 0; }
+.liste-justificatifs li { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .45rem 0; border-bottom: 1px solid var(--bordure); }
+.liste-justificatifs li:last-child { border-bottom: 0; }
+.liste-justificatifs a { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; word-break: break-all; }
+.liste-justificatifs form { margin-left: auto; }
+.ajout-justificatifs { border-top: 1px solid var(--bordure); margin-top: 1.25rem; }
+.champs-justificatifs { display: grid; grid-template-columns: 220px 1fr; gap: .8rem; }
+.champs-justificatifs label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+.champs-justificatifs label small { font-weight: 400; color: var(--gris); }
+.champs-justificatifs select, .champs-justificatifs input { width: 100%; }
+
+.tableau-compact th, .tableau-compact td { padding-left: .4rem; padding-right: .4rem; }
+.tableau-compact td:first-child, .tableau-compact th:first-child { padding-left: 0; }
+.tableau-compact td:last-child, .tableau-compact th:last-child { padding-right: 0; }
+.champ-commentaire { width: 100%; resize: vertical; min-height: 80px; }
+.commentaire { background: var(--fond); border-left: 4px solid var(--bleu); border-radius: var(--rayon-petit); padding: .75rem 1rem; margin: .5rem 0 0; }
+.decision-surplus { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .6rem 0; border-bottom: 1px solid var(--bordure); }
+.decision-surplus:last-child { border-bottom: 0; }
+.badge-accepte { background: var(--vert-clair); color: var(--vert); margin-right: .4rem; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 @media (max-width: 1000px) {
     .application { flex-direction: column; background: var(--fond); }
     .barre-laterale {
@@ -503,4 +540,5 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--bleu); outline-
     .tableau-adaptatif tr { display: block; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: .4rem .8rem; margin-bottom: .7rem; }
     .tableau-adaptatif td { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border: 0; padding: .35rem 0; text-align: right; }
     .tableau-adaptatif td::before { content: attr(data-label); color: var(--gris); font-size: .8rem; text-align: left; }
+    .champs-justificatifs { grid-template-columns: 1fr; }
 }

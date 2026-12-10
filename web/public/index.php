@@ -13,7 +13,7 @@
 
 // Version de l'application (affichée dans le pied de page).
 // À incrémenter à chaque livraison, en même temps que le tag Git (web-v1.0…).
-define('APP_VERSION', '0.8.0');
+define('APP_VERSION', '0.9.0');
 
 // ---------------------------------------------------------------------
 // 1. Configuration
@@ -36,6 +36,7 @@ require_once __DIR__ . '/../app/includes/fonctions.php';
 require_once __DIR__ . '/../app/includes/auth.php';
 require_once __DIR__ . '/../app/includes/csrf.php';
 require_once __DIR__ . '/../app/includes/photo.php';
+require_once __DIR__ . '/../app/includes/justificatif.php';
 require_once __DIR__ . '/../app/models/database.php';
 require_once __DIR__ . '/../app/models/m_utilisateur.php';
 require_once __DIR__ . '/../app/models/m_fichefrais.php';
@@ -72,6 +73,7 @@ $routes = [
     'accueil'   => ['controleur' => 'c_accueil.php',   'roles' => ['visiteur', 'comptable', 'admin']],
     'profil'    => ['controleur' => 'c_profil.php',    'roles' => ['visiteur', 'comptable', 'admin']],   // Mon profil
     'photo'     => ['controleur' => 'c_photo.php',     'roles' => ['visiteur', 'comptable', 'admin']],   // image de la photo de profil
+    'justificatif' => ['controleur' => 'c_justificatif.php', 'roles' => ['visiteur', 'comptable', 'admin']], // ticket / facture déposé
     'saisirFrais' => ['controleur' => 'c_saisirFrais.php', 'roles' => ['visiteur']],   // UC2
     'consulterFrais' => ['controleur' => 'c_consulterFrais.php', 'roles' => ['visiteur']], // UC3
     'validerFrais'   => ['controleur' => 'c_validerFrais.php', 'roles' => ['comptable', 'admin']], // UC4

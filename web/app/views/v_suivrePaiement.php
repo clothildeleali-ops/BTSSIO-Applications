@@ -82,6 +82,9 @@ $urlOnglet = fn(string $code): string => url('suivrePaiement', '', ['etat' => $c
         </div>
 
         <p><span>Frais forfaitisés</span> <strong><?= e(formatMontant($recap['forfait'])) ?></strong></p>
+        <?php if ($recap['surplusAcceptes'] > 0): ?>
+            <p><span>dont dépassements acceptés</span> <strong><?= e(formatMontant($recap['surplusAcceptes'])) ?></strong></p>
+        <?php endif; ?>
         <p><span>Hors forfait retenus (<?= e($recap['nbRetenus']) ?>)</span> <strong><?= e(formatMontant($recap['retenus'])) ?></strong></p>
         <?php if ($recap['refuses'] > 0): ?>
             <p><span>Hors forfait refusés</span> <strong class="montant-refuse">− <?= e(formatMontant($recap['refuses'])) ?></strong></p>

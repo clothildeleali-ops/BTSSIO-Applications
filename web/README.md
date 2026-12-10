@@ -15,8 +15,9 @@ web/
 ├── config/            config.example.php (modèle) -> config.php (local, non versionné)
 ├── public/            SEUL dossier visible du navigateur : index.php, css/, fonts/, images/
 ├── scripts/           scripts en ligne de commande (cloturer.php, creerAdmin.php)
-├── sql/               01_structure.sql, 02_jeu_essai.sql, migrations 03_role_admin.sql et 04_photo_profil.sql
+├── sql/               01_structure.sql, 02_jeu_essai.sql, migrations 03_role_admin.sql, 04_photo_profil.sql et 05_frais_reels.sql
 ├── stockage/photos/   photos de profil envoyées (hors de public/, ignorées par Git)
+├── stockage/justificatifs/  tickets et factures déposés (hors de public/, ignorés par Git)
 └── tests/             recette.sh : recette automatisée (réinitialise la base)
 ```
 
@@ -33,7 +34,7 @@ web/
    ```
 4. Ouvrir http://localhost:8000 (ou l'URL de votre serveur).
 
-Extensions PHP utilisées : `pdo_mysql`, `mbstring` et **`gd`** (photo de profil), toutes incluses dans XAMPP, MAMP et WAMP. Le dossier `stockage/photos/` doit être accessible en écriture par le serveur web.
+Extensions PHP utilisées : `pdo_mysql`, `mbstring` et **`gd`** (photo de profil), toutes incluses dans XAMPP, MAMP et WAMP. Les dossiers `stockage/photos/` et `stockage/justificatifs/` doivent être accessibles en écriture par le serveur web. Pour déposer plusieurs justificatifs à la fois, `upload_max_filesize` (php.ini) doit être d'au moins 5 Mo et `post_max_size` assez grand pour l'ensemble.
 
 ## Rôle administrateur
 
@@ -41,6 +42,7 @@ Trois rôles : **visiteur**, **comptable** et **admin**. L'admin crée les compt
 
 - Base créée **avant** l'ajout du rôle admin : exécuter une fois `sql/03_role_admin.sql` (les données sont conservées).
 - Base créée **avant** l'ajout de la photo de profil : exécuter une fois `sql/04_photo_profil.sql`.
+- Base créée **avant** les frais réels plafonnés (suppression du forfait étape, justificatifs, commentaire) : exécuter une fois `sql/05_frais_reels.sql`.
 - Créer le **premier administrateur**, depuis le dossier `web/` :
   ```bash
   php scripts/creerAdmin.php <matricule> <login> <nom> <prénom>
