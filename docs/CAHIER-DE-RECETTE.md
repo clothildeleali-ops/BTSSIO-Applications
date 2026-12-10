@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Application** | GSB Frais, application web (modules Visiteur et Comptable) |
-| **Version testée** | 0.7.0 — branche `web/paiement` |
-| **Date de la recette** | 09/12/2026 |
-| **Référence** | Cahier des charges, §9.3 « Critères de recette » et §7 « Exigences non fonctionnelles » |
+| **Version testée** | 0.9.0 — évolution « frais réels plafonnés » (RG13) : suppression du forfait étape, montant dépensé, justificatifs, commentaire |
+| **Date de la recette** | 10/12/2026 (première recette : 09/12/2026, version 0.7.0) |
+| **Référence** | Cahier des charges, §9.3 « Critères de recette » et §7 « Exigences non fonctionnelles » ; évolution RG13 décrite dans la documentation technique (§5.1) |
 | **Testeuse** | Clothilde Leali |
 | **Décision** | **Recette prononcée, avec 2 réserves** (voir §5) |
 
@@ -16,12 +16,12 @@
 | Élément | Valeur |
 |---|---|
 | Base de données | **base neuve** : `sql/01_structure.sql` puis `sql/02_jeu_essai.sql` |
-| Date du système | 09/12/2026 → mois courant **202612** (le jeu d'essai contient les fiches de septembre à novembre 2026) |
+| Date du système | 10/12/2026 → mois courant **202612** (le jeu d'essai contient les fiches de septembre à novembre 2026) |
 | Serveur | PHP 8.3 (serveur intégré `php -S`), MariaDB 10.11 |
 | Navigateur (contrôles d'affichage) | Chromium, largeurs 1024 px et 390 px |
 | Comptes utilisés | visiteur `lvillachane` (Louis Villechalane, a131) · comptable `sdurand` (Sophie Durand, k01) · visiteur `dandre` (a17) pour les fiches d'un autre visiteur |
 
-**Méthode** : les scénarios sont automatisés dans `web/tests/recette.sh` (76 vérifications). Le script pilote l'application comme un navigateur (connexion, jetons CSRF, formulaires), puis contrôle **à la fois la page affichée et le contenu de la base**. Il peut être relancé à tout moment :
+**Méthode** : les scénarios sont automatisés dans `web/tests/recette.sh` (111 vérifications). Le script pilote l'application comme un navigateur (connexion, jetons CSRF, formulaires), puis contrôle **à la fois la page affichée et le contenu de la base**. Il peut être relancé à tout moment :
 
 ```bash
 cd web
@@ -41,17 +41,19 @@ bash tests/recette.sh                     # dans un second terminal
 |---|---|---|---|
 | 1 | Connexion visiteur et comptable ; refus avec identifiants erronés ; déconnexion | 7 | ✅ Conforme |
 | 2 | Un visiteur ne peut pas ouvrir une page Comptable ni la fiche d'un autre visiteur (test par URL) | 6 | ✅ Conforme |
-| 3 | Première saisie du mois : fiche créée à 0 et fiche précédente clôturée | 6 | ✅ Conforme |
-| 4 | Contrôles de saisie des forfaits et hors forfait avec les messages attendus | 11 | ✅ Conforme |
+| 3 | Première saisie du mois : fiche créée à 0 et fiche précédente clôturée | 7 | ✅ Conforme |
+| 4 | Contrôles de saisie des forfaits et hors forfait avec les messages attendus | 15 | ✅ Conforme |
 | 5 | Suppression d'un hors forfait après confirmation | 4 | ✅ Conforme |
-| 6 | Fiche clôturée non modifiable par le visiteur | 5 | ✅ Conforme |
+| 6 | Fiche clôturée non modifiable par le visiteur | 7 | ✅ Conforme |
 | 7 | Consultation d'une fiche passée avec état, date et montant | 5 | ✅ Conforme |
-| 8 | Validation : correction d'un forfait, refus (« REFUSE : »), report sur le mois suivant avec création de fiche | 7 | ✅ Conforme (voir écart E1) |
-| 9 | Montant validé conforme à RG12 | 4 | ✅ Conforme |
+| 8 | Validation : correction d'un forfait, refus (« REFUSE : »), report sur le mois suivant avec création de fiche | 8 | ✅ Conforme (voir écart E1) |
+| 9 | Montant validé conforme à RG12 | 5 | ✅ Conforme |
 | 10 | Passage VA puis RB avec mise à jour de la date | 5 | ✅ Conforme |
 | 11 | Script de clôture : toutes les fiches CR du mois passent en CL | 7 | ✅ Conforme |
-| 12 | Mots de passe hachés en base, requêtes préparées, sorties échappées | 9 | ✅ Conforme |
-| | **Total** | **76** | **76 OK, 0 KO** |
+| 12 | Mots de passe hachés en base, requêtes préparées, sorties échappées | 10 | ✅ Conforme |
+| 13 | *Évolution* — Frais réels : dépassement du plafond en rouge, justificatifs, commentaire | 17 | ✅ Conforme |
+| 14 | *Évolution* — Dépassement de plafond : le comptable accepte ou refuse le surplus (RG13) | 8 | ✅ Conforme |
+| | **Total** | **111** | **111 OK, 0 KO** |
 
 ---
 
@@ -82,15 +84,19 @@ bash tests/recette.sh                     # dans un second terminal
 | Action | Résultat attendu | Résultat obtenu |
 |---|---|---|
 | Ouvrir la page de saisie en décembre | aucune fiche 202612 créée en base (simple affichage) | ✅ |
-| Enregistrer des quantités (2 / 1 / 3 / 120) | fiche 202612 créée à l'état CR, datée du jour, 4 lignes de forfait | ✅ |
+| Enregistrer 1 nuitée pour 75 €, 3 repas pour 90 €, 120 km | fiche 202612 créée à l'état CR, datée du jour, 3 lignes de forfait (plus de forfait étape) | ✅ |
+| | quantités et montants dépensés en base ; pas de montant pour les km | ✅ |
 | | fiche 202611 passée de CR à **CL**, date mise à jour (RG11) | ✅ |
-| | message « Les quantités ont été enregistrées. » | ✅ |
+| | message « Les frais forfaitisés ont été enregistrés. » | ✅ |
 
 ### Critère 4 — Contrôles de saisie (UC2)
 
 | Saisie | Message attendu | Résultat obtenu |
 |---|---|---|
-| Quantités `abc`, `-1`, `2.5` | 3 × « Valeur numérique attendue », rien enregistré | ✅ |
+| Quantités `-1`, `2.5`, `abc` | 3 × « Valeur numérique attendue », rien enregistré | ✅ |
+| 2 nuitées sans montant | « Saisissez le montant dépensé » | ✅ |
+| Montant `12,505` (3 décimales) | « Montant invalide (ex : 48,50) » | ✅ |
+| 20 € pour 0 nuitée | « Indiquez la quantité correspondant à ce montant », rien enregistré | ✅ |
 | Date, libellé et montant vides | « Le champ date / libellé / montant doit être renseigné » | ✅ |
 | Date 31/02/2026 | « La date d'engagement doit être valide » | ✅ |
 | Date d'il y a 13 mois | « La date d'engagement doit se situer dans l'année écoulée » | ✅ |
@@ -120,7 +126,7 @@ bash tests/recette.sh                     # dans un second terminal
 
 | Action | Résultat attendu | Résultat obtenu |
 |---|---|---|
-| `?uc=consulterFrais&mois=202610` | état « Validée et mise en paiement », date 13/11/2026, montant validé 1 988,60 € | ✅ |
+| `?uc=consulterFrais&mois=202610` | état « Validée et mise en paiement », date 13/11/2026, montant validé 873,60 € | ✅ |
 | | lignes hors forfait, frais refusé « Cadeau praticien » signalé « Refusé » | ✅ |
 
 ### Critère 11 — Script de clôture (UC6, RG8)
@@ -138,19 +144,20 @@ Fiche de Louis Villechalane, novembre 2026 (état CL).
 
 | Action | Résultat attendu | Résultat obtenu |
 |---|---|---|
-| Correction ETP 9 → 10 | enregistrée (RG10 : pas d'historique) | ✅ |
+| Ouverture de la fiche | commentaire du visiteur affiché | ✅ |
+| Correction du montant des nuitées 228,00 → 220,00 € | enregistrée (RG10 : pas d'historique) | ✅ |
 | Refus de « Location salle conférence Cahors » | ligne **conservée**, marquée refusée, affichée barrée avec le badge « Refusé » (RG4) | ✅ |
-| Report de « Péage autoroute A20 » (a17, qui n'a pas de fiche en décembre) | fiche 202612 de a17 **créée** (CR, 4 forfaits), ligne rattachée à décembre (RG5) | ✅ |
+| Report de « Péage autoroute A20 » (a17, qui n'a pas de fiche en décembre) | fiche 202612 de a17 **créée** (CR, 3 forfaits), ligne rattachée à décembre (RG5) | ✅ |
 | Report de « Taxi gare - hôpital » (a131, fiche de décembre existante) | ligne rattachée à la fiche de décembre | ✅ |
 
 ### Critère 9 — Montant validé (RG12)
 
 | Action | Résultat attendu | Résultat obtenu |
 |---|---|---|
-| Validation avec 1 justificatif | état **VA**, montant **1 757,00 €**, 1 justificatif, comptable k01, date du jour | ✅ |
-| Contre-calcul indépendant en SQL | 10 × 110 + 3 × 80 + 8 × 25 + 350 × 0,62 = **1 757,00 €** ; hors forfait retenus : 0 € (salle refusée, taxi reporté) | ✅ |
+| Validation avec 1 justificatif | état **VA**, montant **668,40 €**, 1 justificatif, comptable k01, date du jour | ✅ |
+| Contre-calcul indépendant en SQL | nuitées 220,00 (sous le plafond de 240) + repas 231,40 (dépassement accepté) + 350 × 0,62 = **668,40 €** ; hors forfait retenus : 0 € (salle refusée, taxi reporté) | ✅ |
 | Seconde validation (double clic) | refusée, fiche inchangée | ✅ |
-| Côté visiteur | montant validé 1 757,00 € visible | ✅ |
+| Côté visiteur | montant validé 668,40 € visible, avec « Dépassement accepté » sur les repas | ✅ |
 
 ### Critère 10 — Passage VA puis RB (UC5)
 
@@ -170,6 +177,35 @@ Fiche de Louis Villechalane, novembre 2026 (état CL).
 | Libellé `<script>alert(1)</script>` | affiché comme du texte côté visiteur **et** côté comptable | ✅ |
 | Formulaire envoyé sans jeton CSRF | 403 | ✅ |
 | Injection dans l'URL (`visiteur=a131' OR '1'='1`) | paramètre ignoré, page normale | ✅ |
+
+### Critère 13 — Évolution : frais réels, justificatifs, commentaire (visiteur)
+
+Fiche de décembre de Louis Villechalane (1 nuitée pour 75 €, 3 repas pour 90 €, 120 km).
+
+| Action | Résultat attendu | Résultat obtenu |
+|---|---|---|
+| Afficher la saisie | ligne des repas en **rouge** : 90 € > plafond 3 × 25 = 75 € ; « Dépasse le plafond de 15,00 € » | ✅ |
+| | remboursé provisoirement : 75,00 € (le plafond) ; dépassement signalé dans le récapitulatif | ✅ |
+| | repas sans ticket : « Aucun justificatif déposé » | ✅ |
+| Déposer en une fois une photo, un PDF et un script PHP renommé `pirate.jpg` | photo et PDF déposés (« 2 justificatifs déposés. ») ; `pirate.jpg` refusé (« format non accepté ») | ✅ |
+| | fichiers dans `stockage/justificatifs/` sous un nom choisi par le serveur, aucune copie dans `public/` | ✅ |
+| Ouvrir le justificatif | visiteur propriétaire : 200 (image/jpeg) ; autre visiteur (a17) : **404** ; comptable : 200 | ✅ |
+| a17 tente de retirer le justificatif de a131 | refusé | ✅ |
+| Le visiteur retire son PDF | supprimé de la base **et** du disque | ✅ |
+| Commentaire de 501 caractères | « Le commentaire ne doit pas dépasser 500 caractères » | ✅ |
+| Commentaire valide | enregistré sur la fiche ; affiché échappé côté comptable (critère 12) | ✅ |
+| Fiche clôturée (critère 6) | dépôt de justificatif et commentaire refusés | ✅ |
+
+### Critère 14 — Évolution : décision du comptable sur un dépassement (RG13)
+
+Fiche de novembre de Louis Villechalane : 8 repas pour 231,40 €, plafond 200 €.
+
+| Action | Résultat attendu | Résultat obtenu |
+|---|---|---|
+| Ouvrir la fiche | dépassement de 31,40 € listé, bouton « Accepter le dépassement » ; par défaut, surplus non remboursé | ✅ |
+| Accepter, puis refuser, puis accepter | la décision change à chaque fois (dernier état : accepté) | ✅ |
+| « Accepter » forcé à la main sur les km | refusé (pas de dépassement possible sur les km), message d'erreur | ✅ |
+| Montant validé (critère 9) | le dépassement accepté est remboursé : 231,40 € pour les repas | ✅ |
 
 ---
 
@@ -199,6 +235,7 @@ Fiche de Louis Villechalane, novembre 2026 (état CL).
 |---|---|---|
 | E1 | Un frais refusé n'a **pas** son libellé préfixé par « REFUSE : » : il est marqué par la colonne `refuse` (booléen). | Adaptation n°3 prévue au §6 du cahier des charges. Avantages : le libellé saisi par le visiteur reste intact (pas de troncature), un refus peut être annulé, et les totaux se calculent simplement avec `refuse = FALSE`. À l'écran, la ligne est barrée avec un badge « Refusé ». |
 | E2 | Ajout d'un rôle **administrateur** (gestion des comptes). | Le cahier des charges ne prévoit que visiteurs et comptables. L'admin n'a pas accès aux pages des visiteurs. Intégré au MCD version 2 (ADMINISTRATEUR, sous-type de COMPTABLE) et au MLD (`docs/MCD-MLD_GSB-Frais.pdf`). |
+| E3 | **Évolution RG13** : le forfait étape (ETP) est supprimé ; pour les nuitées et les repas, le visiteur saisit le montant réellement dépensé, le montant unitaire devient un plafond, et le comptable accepte ou refuse le dépassement. Ajout des justificatifs déposés en ligne et d'un commentaire sur la fiche. | Demande de la maîtrise d'ouvrage après la première recette. Règle et données décrites dans la documentation technique (§5.1), migration `sql/05_frais_reels.sql`. Le cahier des charges (PDF/Word) reste à mettre à jour. |
 
 ### Anomalie détectée pendant la recette
 

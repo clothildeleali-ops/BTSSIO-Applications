@@ -587,6 +587,54 @@ L'image est ensuite envoyée au navigateur par **`c_photo.php`**, réservé aux 
 | Non-régression | photo de profil 52 OK, recette 76 OK |
 | Ordinateur 1280 px, téléphone 390 px | aucun débordement |
 
+## ✅ Étape 10 quater — Frais réels plafonnés, justificatifs, commentaire (branche `web/frais-reels`)
+
+**Demande** : supprimer le forfait étape ; pour chaque frais, le visiteur indique la quantité **et le montant exact dépensé**, avec un justificatif (ticket). Exemple : repas remboursé 25 € maximum ; le visiteur saisit son nombre de repas et ce qu'il a payé. Si ça dépasse, le montant passe en rouge et le comptable décide de rembourser ou non le surplus. Une case commentaire permet au visiteur de s'expliquer.
+
+**Choix validés avec la MOA** : un commentaire **par fiche** ; **plusieurs** justificatifs par type de frais ; pour les **km**, seulement le nombre de km (remboursement = km × 0,62 €, jamais de dépassement) ; pour un dépassement, le comptable **accepte ou refuse** le surplus (pas de montant intermédiaire).
+
+**Fichiers** : migration `sql/05_frais_reels.sql` (+ `01_structure.sql`, `02_jeu_essai.sql`), `justificatif.php` et `c_justificatif.php` (nouveaux), `public/js/saisieFrais.js` (nouveau), `fonctions.php`, `m_fichefrais.php`, `c_saisirFrais.php`, `v_saisirFrais.php`, `c_validerFrais.php`, `v_validerFrais.php`, `c_consulterFrais.php`, `v_consulterFrais.php`, `v_suivrePaiement.php`, `style.css`, route `justificatif` dans `index.php`, `APP_VERSION` 0.9.0.
+
+### La règle (RG13)
+
+| Frais | Le visiteur saisit | Remboursé |
+|---|---|---|
+| Nuitée (80 €), repas (25 €) | quantité + montant dépensé | le montant dépensé, dans la limite du **plafond** = quantité × montant unitaire ; le surplus seulement si le comptable l'accepte |
+| Kilomètres (0,62 €) | nombre de km | km × 0,62 € |
+
+Le calcul existe à deux endroits, qui doivent donner le même résultat : `calculerTotalFiche()` en SQL (montant validé) et `montantRembourseLigne()` en PHP (affichage). La recette vérifie le montant validé par un contre-calcul SQL indépendant.
+
+### Les règles techniques importantes
+
+- `fraisforfait.saisieMontant` dit si un forfait demande un montant : rien n'est codé en dur (pas de `if ($id === 'KM')`).
+- Un seul contrôle des lignes forfaitisées, `controlerLignesForfait()`, partagé par la saisie (UC2) et la correction (UC4) : quantité entière, montant à 2 décimales, montant obligatoire si quantité > 0, quantité obligatoire si montant > 0.
+- La mise en rouge est faite **par le serveur** (classe `depassement`) ; `saisieFrais.js` ne fait que l'anticiper pendant la frappe.
+- Le formulaire des justificatifs est en `multipart/form-data` avec `name="justificatifs[]" multiple` ; `listeFichiersEnvoyes()` remet `$_FILES` à l'endroit. Un fichier refusé n'empêche pas les autres d'être déposés.
+- Par défaut un dépassement **n'est pas** remboursé (`surplusAccepte = FALSE`) : le comptable doit l'accepter explicitement.
+
+### Sécurité
+
+- Justificatifs : PDF reconnu à sa signature `%PDF-`, image vérifiée puis redessinée par GD, nom et extension choisis par le serveur, rangés dans `stockage/justificatifs/` (hors de `public/`, ignoré par Git).
+- Envoi au navigateur par `c_justificatif.php` : visiteur propriétaire, comptable ou admin, sinon 404 ; en-têtes `nosniff`, `Content-Security-Policy: sandbox` (un PDF piégé ne peut exécuter aucun script) et `no-store`.
+- Suppression : `WHERE id = ? AND idVisiteur = ? AND mois = ?`, comme les hors forfait. Commentaire limité à 500 caractères et affiché avec `e()` + `nl2br()`.
+- Fiche clôturée (RG9) : dépôt, retrait de justificatif et commentaire refusés comme les autres actions.
+
+### Tests effectués (tous OK, recette complète : 111 vérifications automatisées)
+
+| Test | Résultat |
+|---|---|
+| 3 repas pour 90 € | ligne en rouge, « Dépasse le plafond de 15,00 € », remboursé provisoire 75,00 € |
+| 2 nuitées sans montant / montant `12,505` / 20 € pour 0 nuitée | « Saisissez le montant dépensé » / « Montant invalide » / « Indiquez la quantité… », rien enregistré |
+| Photo + PDF + script PHP renommé `.jpg` envoyés ensemble | 2 déposés, le faux `.jpg` refusé |
+| Justificatif de a131 ouvert par a17 / par la comptable | 404 / 200 |
+| Retrait d'un PDF | supprimé de la base et du disque |
+| Commentaire de 501 caractères / avec `<b>` | refusé / enregistré, affiché échappé au comptable |
+| Comptable : accepter, refuser, accepter le dépassement des repas | 1, 0, 1 en base |
+| « Accepter » forcé sur les km | refusé |
+| Validation : nuitées 220 + repas 231,40 (accepté) + 350 km | **668,40 €** |
+| Migration `05_frais_reels.sql` sur une base 0.8.0 | ETP supprimé, montants dépensés = plafond (totaux inchangés), table `justificatif` créée |
+| Ordinateur 1400 px | aucun débordement |
+
 ## 🟡 Étape 11 — Recette et livraison
 
 - ✅ Critères de recette du cahier des charges (§9.3) déroulés : voir `docs/CAHIER-DE-RECETTE.md` et `web/tests/recette.sh`.
@@ -696,3 +744,21 @@ git commit -m "[docs] photo de profil : guide, documentation technique, MCD/MLD"
 ```
 
 Vérifie avec `git status` qu'**aucune photo** (`web/stockage/photos/*.jpg`) n'apparaît : elles doivent rester ignorées.
+
+### Étape 10 quater (frais réels plafonnés)
+
+```bash
+git checkout -b web/frais-reels
+
+git add web/sql web/.gitignore web/stockage/justificatifs/.gitkeep
+git commit -m "[web] frais réels : suppression du forfait étape, montant dépensé, dépassement, commentaire, justificatifs (migration 05)"
+
+git add web/app web/public web/README.md web/tests
+git commit -m "[web] saisie au réel avec plafond, dépôt de justificatifs, commentaire ; décision du comptable sur les dépassements"
+
+git add docs
+git commit -m "[docs] frais réels plafonnés (RG13) : documentation technique, guide, cahier de recette"
+```
+
+Vérifie avec `git status` qu'**aucun justificatif** (`web/stockage/justificatifs/*.jpg` ou `*.pdf`) n'apparaît.
+

@@ -76,8 +76,9 @@ web/
 │   ├── fonts/         police Source Sans 3 (fichiers locaux + licence)
 │   └── images/        logo GSB
 ├── scripts/           scripts en ligne de commande : cloturer.php, creerAdmin.php, changerMotDePasse.php
-├── sql/               01_structure.sql, 02_jeu_essai.sql, migrations 03_role_admin.sql et 04_photo_profil.sql
+├── sql/               01_structure.sql, 02_jeu_essai.sql, migrations 03_role_admin.sql, 04_photo_profil.sql et 05_frais_reels.sql
 ├── stockage/photos/   photos de profil envoyées (hors de public/, ignorées par Git)
+├── stockage/justificatifs/  tickets et factures déposés (hors de public/, ignorés par Git)
 └── tests/             recette.sh (recette automatisée)
 ```
 
@@ -106,6 +107,7 @@ Les droits sont centralisés dans la table des routes de `public/index.php` : aj
 | Mon profil (identité + photo) | `?uc=profil` | GET | `c_profil` → `v_profil` | visiteur, comptable, admin | ajout |
 | Envoyer / supprimer sa photo | `?uc=profil&action=changerPhoto` / `supprimerPhoto` | POST (multipart) | `c_profil` | visiteur, comptable, admin | ajout |
 | Image d'une photo de profil | `?uc=photo&id=…` | GET | `c_photo` (envoie un JPEG) | chacun la sienne ; l'admin toutes | ajout |
+| Ouvrir un justificatif (ticket, facture) | `?uc=justificatif&id=…` | GET | `c_justificatif` (envoie un JPEG ou un PDF) | le visiteur les siens ; comptable et admin tous | évolution RG13 |
 | Erreurs 403 / 404 / 500 | (automatique) | — | `afficherErreur()` → `v_erreur` | — | — |
 
 ### 3.2 Module Visiteur
@@ -113,7 +115,10 @@ Les droits sont centralisés dans la table des routes de `public/index.php` : aj
 | Page | URL | Méthode | Contrôleur → vue | Rôles | UC / maquette |
 |---|---|---|---|---|---|
 | Saisir la fiche du mois | `?uc=saisirFrais` | GET | `c_saisirFrais` → `v_saisirFrais` | visiteur | UC2 · écran 3 |
-| Enregistrer les quantités | `?uc=saisirFrais&action=majForfait` | POST | `c_saisirFrais` | visiteur | UC2 |
+| Enregistrer quantités et montants dépensés | `?uc=saisirFrais&action=majForfait` | POST | `c_saisirFrais` | visiteur | UC2 (RG13) |
+| Déposer des justificatifs | `?uc=saisirFrais&action=ajouterJustificatifs` | POST (multipart) | `c_saisirFrais` | visiteur | UC2 (évolution) |
+| Retirer un justificatif | `?uc=saisirFrais&action=supprimerJustificatif` | POST | `c_saisirFrais` | visiteur | UC2 (évolution) |
+| Enregistrer le commentaire | `?uc=saisirFrais&action=majCommentaire` | POST | `c_saisirFrais` | visiteur | UC2 (évolution) |
 | Ajouter un hors forfait | `?uc=saisirFrais&action=ajouterHorsForfait` | POST | `c_saisirFrais` | visiteur | UC2 |
 | Supprimer un hors forfait | `?uc=saisirFrais&action=supprimerHorsForfait` | POST | `c_saisirFrais` | visiteur | UC2 |
 | Consulter mes fiches | `?uc=consulterFrais[&mois=AAAAMM][&annee=AAAA][&etat=XX]` | GET | `c_consulterFrais` → `v_consulterFrais` | visiteur | UC3 · écran 4 |
@@ -123,7 +128,8 @@ Les droits sont centralisés dans la table des routes de `public/index.php` : aj
 | Page | URL | Méthode | Contrôleur → vue | Rôles | UC / maquette |
 |---|---|---|---|---|---|
 | Valider une fiche (choix + détail) | `?uc=validerFrais[&visiteur=…&mois=…]` | GET | `c_validerFrais` → `v_validerFrais` | comptable, admin | UC4 · écran 6 |
-| Corriger les forfaits | `…&action=majForfait` | POST | `c_validerFrais` | comptable, admin | UC4 (RG10) |
+| Corriger les forfaits (quantités, montants dépensés) | `…&action=majForfait` | POST | `c_validerFrais` | comptable, admin | UC4 (RG10) |
+| Accepter / refuser un dépassement de plafond | `…&action=accepterSurplus` / `refuserSurplus` | POST | `c_validerFrais` | comptable, admin | UC4 (RG13) |
 | Refuser / rétablir un hors forfait | `…&action=refuserHorsForfait` / `retablirHorsForfait` | POST | `c_validerFrais` | comptable, admin | UC4 (RG4) |
 | Reporter un hors forfait | `…&action=reporterHorsForfait` | POST | `c_validerFrais` | comptable, admin | UC4 (RG5) |
 | Valider la fiche | `…&action=valider` | POST | `c_validerFrais` | comptable, admin | UC4 (RG12) |
@@ -168,7 +174,10 @@ Les trois refusent de s'exécuter s'ils ne sont pas lancés en ligne de commande
 | `formatMontant($montant)` | `1988.6` → « 1 988,60 € » avec espaces insécables |
 | `icone($nom)`, `badgeEtat($idEtat, $libelle)`, `libelleCourtEtat($idEtat)` | icônes SVG intégrées, badges colorés des états |
 | `estEntierPositif($valeur, $longueurMax)` | contrôle d'une quantité (chiffres uniquement) |
-| `recapitulerFiche($lignesForfait, $lignesHorsForfait)` | totaux détaillés d'une fiche (forfaits, hors forfait retenus et refusés), partagé par UC4 et UC5 |
+| `estMontantValide($valeur)`, `montantVersSql($valeur)` | contrôle d'un montant (2 décimales, virgule ou point) ; `"12,50"` → `"12.50"` pour MySQL |
+| `plafondLigne($ligne)`, `depassementLigne($ligne)`, `montantRembourseLigne($ligne)` | RG13 : plafond (quantité × montant unitaire), dépassement en euros, montant remboursé (même calcul que `calculerTotalFiche` en SQL) |
+| `controlerLignesForfait($forfaits, $quantites, $montants)` | contrôle des quantités et montants dépensés, partagé par la saisie (UC2) et la correction (UC4) |
+| `recapitulerFiche($lignesForfait, $lignesHorsForfait)` | totaux détaillés d'une fiche (forfaits remboursés, dépassements acceptés ou en attente, hors forfait retenus et refusés), partagé par UC2, UC4 et UC5 |
 | `controlerMotDePasse($mdp)`, `controlerNouvelUtilisateur($saisie)` | contrôles d'un nouveau compte (partagés par la page admin et `creerAdmin.php`) |
 
 **`auth.php`** : authentification et autorisations.
@@ -192,6 +201,16 @@ Les trois refusent de s'exécuter s'ils ne sont pas lancés en ligne de commande
 | `avatar($id, $prenom, $nom, $photo, $classe)` | HTML de l'avatar (photo ou initiales), partagé par le menu, « Mon profil » et la liste des utilisateurs |
 | `supprimerFichierPhoto($fichier)` | supprime l'ancien fichier lors d'un remplacement ou d'une suppression |
 | `tailleMaxPost()` | valeur de `post_max_size` en octets, pour reconnaître un envoi trop lourd |
+
+**`justificatif.php`** : justificatifs de frais (tickets, factures), mêmes principes que la photo de profil.
+
+| Fonction | Rôle |
+|---|---|
+| `traiterJustificatif($fichier, $idVisiteur, $mois)` | contrôle l'envoi (5 Mo) ; un PDF est reconnu à sa signature `%PDF-` et gardé tel quel ; une image (`getimagesize` : JPEG, PNG, WebP) est redressée selon l'EXIF, réduite à 2000 px et **redessinée** en JPEG ; nom aléatoire choisi par le serveur |
+| `listeFichiersEnvoyes($_FILES[...])` | remet à l'endroit le tableau `$_FILES` d'un champ `multiple` (une entrée par fichier) |
+| `nomOrigineJustificatif($nom)` | nom d'origine nettoyé (sans chemin, 100 caractères) pour l'affichage |
+| `dossierJustificatifs()`, `cheminJustificatif($fichier)` | dossier `stockage/justificatifs/` ; chemin seulement si le nom a la forme attendue (pas de `../`) |
+| `supprimerFichierJustificatif($fichier)` | efface le fichier quand le visiteur retire un justificatif |
 
 **`csrf.php`** : protection CSRF.
 
@@ -221,11 +240,12 @@ Les trois refusent de s'exécuter s'ils ne sont pas lancés en ligne de commande
 
 | Domaine | Fonctions |
 |---|---|
-| Accueils | `getDernieresFiches`, `getNbFichesParEtat`, `getFichesParEtat`, `getSyntheseVisiteur`, `getDernierRemboursement`, `calculerTotalFiche` (RG12, en SQL) |
-| UC2 Saisie | `getFicheFrais`, `creerNouvelleFiche` (RG7, transaction), `getLignesFraisForfait`, `majLignesFraisForfait`, `getLignesHorsForfait`, `ajouterHorsForfait`, `supprimerHorsForfait`, `majDateModif` |
+| Accueils | `getDernieresFiches`, `getNbFichesParEtat`, `getFichesParEtat`, `getSyntheseVisiteur`, `getDernierRemboursement`, `calculerTotalFiche` (RG12 et RG13, en SQL) |
+| UC2 Saisie | `getFicheFrais`, `creerNouvelleFiche` (RG7, transaction), `getLignesFraisForfait`, `majLignesFraisForfait` (quantités + montants dépensés), `getLignesHorsForfait`, `ajouterHorsForfait`, `supprimerHorsForfait`, `majDateModif`, `majCommentaire` |
+| Justificatifs | `getJustificatifs` (regroupés par type de frais), `getJustificatif`, `compterJustificatifs`, `ajouterJustificatif`, `supprimerJustificatif` (WHERE visiteur + mois) |
 | UC3 Consultation | `getMoisDisponibles` (filtres année / état) |
 | UC6 Clôture | `cloturerFichesMois` (RG8), `getFichesEnCoursDuMois` |
-| UC4 Validation | `getVisiteurs`, `getMoisAvecFiches`, `changerRefusHorsForfait` (RG4), `moisSuivant`, `reporterHorsForfait` (RG5, transaction), `validerFiche` (RG12, VA) |
+| UC4 Validation | `getVisiteurs`, `getMoisAvecFiches`, `changerRefusHorsForfait` (RG4), `changerSurplus` (RG13), `moisSuivant`, `reporterHorsForfait` (RG5, transaction), `validerFiche` (RG12, VA) |
 | UC5 Paiement | `getFichesPaiement`, `rembourserFiche` (VA → RB) |
 
 Les fonctions qui changent l'état d'une fiche testent l'état de départ dans leur `WHERE` (`AND idEtat = 'CL'`, `AND idEtat = 'VA'`…) et renvoient `true` seulement si une ligne a changé. Cela empêche les retours en arrière et les doubles validations.
@@ -236,12 +256,13 @@ Les fonctions qui changent l'état d'une fiche testent l'état de départ dans l
 |---|---|---|
 | `c_connexion.php` | `demandeConnexion`, `valideConnexion`, `deconnexion` | même message pour login inconnu et mauvais mot de passe |
 | `c_accueil.php` | — | choisit la vue selon le rôle |
-| `c_saisirFrais.php` | `majForfait`, `ajouterHorsForfait`, `supprimerHorsForfait` | visiteur et mois pris dans la session et l'horloge du serveur ; fonctions locales `creerFicheSiPremiereSaisie()` (RG7) et `controlerHorsForfait()` (messages du cahier des charges) |
+| `c_saisirFrais.php` | `majForfait`, `ajouterJustificatifs`, `supprimerJustificatif`, `majCommentaire`, `ajouterHorsForfait`, `supprimerHorsForfait` | visiteur et mois pris dans la session et l'horloge du serveur ; fonctions locales `creerFicheSiPremiereSaisie()` (RG7) et `controlerHorsForfait()` (messages du cahier des charges) |
 | `c_consulterFrais.php` | — (lecture seule) | paramètres `mois`, `annee`, `etat` en liste blanche |
-| `c_validerFrais.php` | `majForfait`, `refuserHorsForfait`, `retablirHorsForfait`, `reporterHorsForfait`, `valider` | toute action exige une fiche à l'état CL |
+| `c_validerFrais.php` | `majForfait`, `accepterSurplus`, `refuserSurplus`, `refuserHorsForfait`, `retablirHorsForfait`, `reporterHorsForfait`, `valider` | toute action exige une fiche à l'état CL ; affiche le commentaire et les justificatifs du visiteur |
 | `c_suivrePaiement.php` | `rembourser` | onglets VA / RB, fiche affichée seulement si elle est dans la liste de l'onglet |
 | `c_profil.php` | `changerPhoto`, `supprimerPhoto` | l'utilisateur vient toujours de la session : chacun ne gère que sa photo |
 | `c_photo.php` | — | lit le fichier hors de `public/` et l'envoie en `image/jpeg` avec `nosniff` ; chacun obtient sa photo, l'admin celle de tous, sinon 403 ; 404 si pas de photo |
+| `c_justificatif.php` | — | envoie un justificatif (JPEG ou PDF) avec `nosniff`, `Content-Security-Policy: sandbox` et sans cache ; le visiteur n'ouvre que les siens, comptable et admin tous ; sinon 404 |
 | `c_gererUtilisateurs.php` | — (lecture seule) | liste des comptes avec photo et compteurs par rôle |
 | `c_creerUtilisateur.php` | `creer` | formulaire réaffiché avec les valeurs saisies, sauf les mots de passe ; succès : retour à la liste |
 
@@ -255,6 +276,8 @@ Une vue par page (`v_connexion`, `v_accueilVisiteur`, `v_accueilComptable`, `v_s
 - `v_pied.php` : pied de page avec la version (`APP_VERSION`) ;
 - `v_illustrationFrais.php` : illustration SVG de la bannière d'accueil.
 
+Seul script JavaScript de l'application : `public/js/saisieFrais.js`, chargé par `v_saisirFrais`. Il recalcule le plafond pendant la frappe et met en rouge un montant qui le dépasse. C'est une aide : sans JavaScript, la page fonctionne et le rouge apparaît après l'enregistrement.
+
 Chaque vue indique en commentaire d'en-tête les variables qu'elle reçoit.
 
 ---
@@ -265,12 +288,35 @@ Le modèle complet (MCD version 2, dictionnaire de données, MLD avec types et c
 
 | Script | Rôle |
 |---|---|
-| `sql/01_structure.sql` | supprime puis recrée la base `gsb_frais` et ses 6 tables |
+| `sql/01_structure.sql` | supprime puis recrée la base `gsb_frais` et ses 7 tables |
 | `sql/02_jeu_essai.sql` | états, forfaits, 8 visiteurs et 1 comptable fictifs (mots de passe déjà hachés), fiches de septembre à novembre 2026 |
 | `sql/03_role_admin.sql` | migration d'une base créée avant l'ajout du rôle admin (données conservées) |
 | `sql/04_photo_profil.sql` | migration : ajout de la colonne `utilisateur.photo` |
+| `sql/05_frais_reels.sql` | migration : suppression du forfait étape (ETP), montants dépensés, décision sur les dépassements, commentaire, table `justificatif` |
 
 Adaptations par rapport à la base GSB d'origine : table `utilisateur` avec `role`, `mdp` en `VARCHAR(255)` pour un hachage, colonne `refuse` sur les hors forfait, colonne `idComptable` sur la fiche, `login` unique, colonne `photo` (nom du fichier, facultative).
+
+### 5.1 Évolution : frais réels plafonnés (RG13)
+
+Le forfait étape (ETP) est supprimé. Il reste trois frais forfaitisés : nuitée (80 €), repas (25 €) et kilomètres (0,62 €).
+
+| Élément | Ce qui est stocké |
+|---|---|
+| `fraisforfait.saisieMontant` | `TRUE` pour les nuitées et les repas : le visiteur saisit ce qu'il a réellement payé et le montant unitaire devient un **plafond par unité**. `FALSE` pour les km : remboursement = km × 0,62 €. |
+| `lignefraisforfait.montantDepense` | montant réellement dépensé (`NULL` pour les km) |
+| `lignefraisforfait.surplusAccepte` | décision du comptable sur un dépassement (par défaut `FALSE` : seul le plafond est remboursé) |
+| `fichefrais.commentaire` | message facultatif du visiteur au service comptable (500 caractères) |
+| `justificatif` | tickets et factures déposés : plusieurs par type de frais ; seul le nom du fichier est en base, le fichier est dans `stockage/justificatifs/` (ignoré par Git) |
+
+**RG13 — montant remboursé d'un frais forfaitisé** :
+- km : quantité × barème ;
+- nuitée, repas : le montant dépensé, dans la limite du plafond (quantité × montant unitaire). Si le montant dépasse le plafond, il s'affiche en rouge. Le surplus n'est remboursé que si le comptable l'accepte.
+
+Exemple : 8 repas pour 231,40 €. Le plafond est de 8 × 25 = 200 €. Si le comptable refuse le dépassement, 200 € sont remboursés ; s'il l'accepte, 231,40 €. 3 repas pour 60 € : 60 € remboursés (on ne rembourse jamais plus que la dépense).
+
+RG12 devient : montant validé = somme des forfaits remboursés selon RG13 + hors forfait non refusés.
+
+La migration considère que, sur les fiches existantes, le visiteur a dépensé exactement le plafond : leurs totaux ne changent pas. Les lignes ETP sont supprimées, mais le `montantValide` des fiches déjà validées ou remboursées n'est pas modifié (c'est le montant réellement payé à l'époque).
 
 ---
 
@@ -293,6 +339,8 @@ Adaptations par rapport à la base GSB d'origine : table `utilisateur` avec `rol
 | Scripts système | hors de `public/`, refus hors ligne de commande | `scripts/` |
 | Fichier piégé envoyé comme photo | contenu vérifié (`getimagesize`), image **redessinée** en JPEG par GD (code caché et EXIF supprimés), nom aléatoire, stockage hors de `public/`, envoi par un contrôleur avec `nosniff` | `photo.php`, `c_photo.php` |
 | Image démesurée (saturation mémoire) | 2 Mo et 40 millions de pixels maximum | `traiterPhotoProfil()` |
+| Fichier piégé envoyé comme justificatif | PDF reconnu à sa signature, image vérifiée puis **redessinée** par GD ; nom aléatoire, extension imposée par le serveur (`.jpg` / `.pdf`), stockage hors de `public/` ; envoi avec `nosniff` et `Content-Security-Policy: sandbox` (un PDF piégé ne peut exécuter aucun script) | `justificatif.php`, `c_justificatif.php` |
+| Justificatif d'un autre visiteur | ouverture : visiteur propriétaire, comptable ou admin, sinon 404 ; suppression : `WHERE id = ? AND idVisiteur = ? AND mois = ?` | `c_justificatif.php`, `supprimerJustificatif()` |
 
 ---
 
@@ -341,4 +389,4 @@ Outils de développement et de test (non livrés avec l'application) : Git, XAMP
 ## 10. Tests
 
 - Chaque étape du développement a été testée. Les tableaux de tests sont dans le [guide de développement](GUIDE-DEVELOPPEMENT.md).
-- **Recette** : `web/tests/recette.sh` déroule automatiquement les 12 critères du cahier des charges sur une base neuve (76 vérifications). Les résultats sont dans le [cahier de recette](CAHIER-DE-RECETTE.md).
+- **Recette** : `web/tests/recette.sh` déroule automatiquement les 12 critères du cahier des charges et les 2 critères de l'évolution RG13 (frais réels, justificatifs, commentaire, dépassements) sur une base neuve (111 vérifications). Les résultats sont dans le [cahier de recette](CAHIER-DE-RECETTE.md).

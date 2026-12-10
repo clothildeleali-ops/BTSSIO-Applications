@@ -228,8 +228,9 @@ svg text { font-family: Inter, sans-serif; }
     <tr><td>ADMINISTRATEUR<span class="nouveau">V2</span></td><td>hérité</td><td>Sous-type de COMPTABLE : a tous ses droits et, en plus, crée les comptes utilisateurs et choisit leur profil.</td></tr>
     <tr><td>FICHE_FRAIS</td><td>visiteur + mois (R)</td><td>Fiche mensuelle d'un visiteur. Entité dépendante : n'existe pas sans son visiteur.</td></tr>
     <tr><td>ETAT</td><td>idEtat</td><td>CR, CL, VA, RB et leur libellé.</td></tr>
-    <tr><td>FRAIS_FORFAIT</td><td>idFraisForfait</td><td>ETP, NUI, REP, KM et leur montant unitaire (stocké, pas codé en dur).</td></tr>
+    <tr><td>FRAIS_FORFAIT</td><td>idFraisForfait</td><td>NUI, REP, KM et leur montant unitaire (stocké, pas codé en dur). Pour NUI et REP (<i>saisieMontant</i>), ce montant est un plafond par unité ; pour KM, un barème. Le forfait étape (ETP) a été supprimé (évolution RG13).</td></tr>
     <tr><td>LIGNE_HORS_FORFAIT</td><td>idLigneHF</td><td>Dépense hors forfait : date, libellé, montant, statut refusé.</td></tr>
+    <tr><td>JUSTIFICATIF</td><td>idJustificatif</td><td>Ticket ou facture déposé par le visiteur (nom du fichier, nom d'origine, date de dépôt), rattaché à une fiche et à un frais forfaitisé. Plusieurs par frais.</td></tr>
   </table>
 
   <h2>Associations et cardinalités</h2>
@@ -237,7 +238,7 @@ svg text { font-family: Inter, sans-serif; }
     <tr><th style="width:22%">Association</th><th>Lecture des cardinalités</th></tr>
     <tr><td>ÉTABLIR</td><td>Un visiteur établit 0 à n fiches · une fiche est établie par 1 et 1 seul visiteur (identification relative).</td></tr>
     <tr><td>ÊTRE DANS</td><td>Une fiche est dans 1 et 1 seul état · un état concerne 0 à n fiches.</td></tr>
-    <tr><td>CONTENIR<br><i>(quantite)</i></td><td>Une fiche contient 1 à n frais forfaitisés (les 4 lignes sont créées à 0, RG7) · un forfait figure sur 0 à n fiches. <b>quantite</b> dépend du couple fiche + forfait : c'est une association porteuse.</td></tr>
+    <tr><td>CONTENIR<br><i>(quantite, montantDepense, surplusAccepte)</i></td><td>Une fiche contient 1 à n frais forfaitisés (une ligne par forfait créée à 0, RG7) · un forfait figure sur 0 à n fiches. <b>quantite</b>, <b>montantDepense</b> (montant réellement payé) et <b>surplusAccepte</b> (décision du comptable sur un dépassement du plafond, RG13) dépendent du couple fiche + forfait : c'est une association porteuse.</td></tr>
     <tr><td>COMPORTER</td><td>Une fiche comporte 0 à n lignes hors forfait · une ligne appartient à 1 et 1 seule fiche.</td></tr>
     <tr><td>VALIDER</td><td>Un comptable (donc aussi un administrateur) valide 0 à n fiches · une fiche est validée par 0 ou 1 comptable (0 tant qu'elle n'est pas à l'état VA).</td></tr>
   </table>
@@ -285,10 +286,11 @@ svg text { font-family: Inter, sans-serif; }
   <h2>Schéma relationnel</h2>
   <p class="rel" style="margin:0 0 4px">
     <b>etat</b> (<u>id</u>, libelle)<br>
-    <b>fraisforfait</b> (<u>id</u>, libelle, montant)<br>
+    <b>fraisforfait</b> (<u>id</u>, libelle, montant, saisieMontant)<br>
     <b>utilisateur</b> (<u>id</u>, nom, prenom, login, mdp, adresse, cp, ville, dateEmbauche, role, photo)<br>
     <b>fichefrais</b> (<u>#idVisiteur, mois</u>, nbJustificatifs, montantValide, dateModif, #idEtat, #idComptable)<br>
-    <b>lignefraisforfait</b> (<u>#idVisiteur, #mois, #idFraisForfait</u>, quantite)<br>
+    <b>lignefraisforfait</b> (<u>#idVisiteur, #mois, #idFraisForfait</u>, quantite, montantDepense, surplusAccepte)<br>
+    <b>justificatif</b> (<u>id</u>, #(idVisiteur, mois), #idFraisForfait, fichier, nomOrigine, dateDepot)<br>
     <b>lignefraishorsforfait</b> (<u>id</u>, #idVisiteur, #mois, libelle, date, montant, refuse)
   </p>
   <p class="petit" style="margin:0 0 6px">souligné = clé primaire · # = clé étrangère</p>
@@ -301,6 +303,8 @@ svg text { font-family: Inter, sans-serif; }
     <tr><td>fichefrais.idComptable</td><td>utilisateur(id), <b>NULL autorisé</b></td><td>VALIDER (0,1)</td></tr>
     <tr><td>lignefraisforfait.(idVisiteur, mois)</td><td>fichefrais</td><td>CONTENIR</td></tr>
     <tr><td>lignefraisforfait.idFraisForfait</td><td>fraisforfait(id)</td><td>CONTENIR</td></tr>
+    <tr><td>justificatif.(idVisiteur, mois)</td><td>fichefrais</td><td>JUSTIFIER</td></tr>
+    <tr><td>justificatif.idFraisForfait</td><td>fraisforfait(id)</td><td>CONCERNER</td></tr>
     <tr><td>lignefraishorsforfait.(idVisiteur, mois)</td><td>fichefrais</td><td>COMPORTER (1,1)</td></tr>
   </table>
 
@@ -327,8 +331,11 @@ svg text { font-family: Inter, sans-serif; }
     <tr><td>fichefrais.montantValide</td><td>DECIMAL(10,2)</td><td>NULL avant la validation</td></tr>
     <tr><td>fichefrais.dateModif</td><td>DATE</td><td>RG11</td></tr>
     <tr><td>fichefrais.idEtat</td><td>CHAR(2)</td><td>défaut 'CR'</td></tr>
-    <tr><td>fraisforfait.montant</td><td>DECIMAL(5,2)</td><td>ETP 110,00 · NUI 80,00 · REP 25,00 · KM 0,62</td></tr>
+    <tr><td>fraisforfait.montant</td><td>DECIMAL(5,2)</td><td>NUI 80,00 · REP 25,00 (plafonds par unité) · KM 0,62 (barème)</td></tr>
     <tr><td>lignefraisforfait.quantite</td><td>INT</td><td>défaut 0</td></tr>
+    <tr><td>lignefraisforfait.montantDepense</td><td>DECIMAL(10,2)</td><td>NULL pour les km</td></tr>
+    <tr><td>lignefraisforfait.surplusAccepte</td><td>BOOLEAN</td><td>défaut FALSE (dépassement non remboursé)</td></tr>
+    <tr><td>fichefrais.commentaire</td><td>VARCHAR(500)</td><td>facultatif</td></tr>
     <tr><td>lignefraishorsforfait.id</td><td>INT</td><td>AUTO_INCREMENT</td></tr>
     <tr><td>lignefraishorsforfait.libelle</td><td>VARCHAR(100)</td><td>RG1</td></tr>
     <tr><td>lignefraishorsforfait.date</td><td>DATE</td><td>= dateEngagement du MCD</td></tr>
