@@ -8,6 +8,14 @@
 --   3. lignefraishorsforfait.refuse (booléen) au lieu du préfixe "REFUSE :"
 --   4. fichefrais.idComptable : quel comptable a validé la fiche
 --   5. utilisateur.photo : photo de profil facultative (nom du fichier, image hors de public/)
+--   6. Frais réels plafonnés (le forfait étape ETP est supprimé) :
+--      - fraisforfait.saisieMontant : le visiteur saisit le montant réellement dépensé
+--        (repas, nuitée) ; le montant unitaire devient un PLAFOND par unité.
+--        Pour les km, pas de montant saisi : remboursement = km × barème.
+--      - lignefraisforfait.montantDepense + surplusAccepte : montant dépensé et
+--        décision du comptable quand il dépasse le plafond (RG13)
+--      - fichefrais.commentaire : commentaire du visiteur pour le service comptable
+--      - table justificatif : tickets et factures déposés (photo ou PDF)
 -- Noms de tables en minuscules : évite les soucis de casse entre
 -- Windows (WAMP) et macOS/Linux (MAMP / serveur).
 --
@@ -34,10 +42,13 @@ CREATE TABLE etat (
 ) ENGINE=InnoDB;
 
 -- Frais forfaitisés : le montant est en base, jamais codé en dur dans le PHP
+-- montant = barème par unité. Si saisieMontant = TRUE, c'est un PLAFOND : le visiteur
+-- saisit ce qu'il a réellement dépensé (ex. repas : 25 € max par repas).
 CREATE TABLE fraisforfait (
-    id      CHAR(3)      NOT NULL,
-    libelle VARCHAR(30)  NOT NULL,
-    montant DECIMAL(5,2) NOT NULL,
+    id            CHAR(3)      NOT NULL,
+    libelle       VARCHAR(30)  NOT NULL,
+    montant       DECIMAL(5,2) NOT NULL,
+    saisieMontant BOOLEAN      NOT NULL DEFAULT TRUE,   -- FALSE pour les km (montant calculé)
     PRIMARY KEY (id)
 ) ENGINE=InnoDB;
 
@@ -73,18 +84,21 @@ CREATE TABLE fichefrais (
     dateModif       DATE          NOT NULL,          -- mise à jour à chaque changement d'état (RG11)
     idEtat          CHAR(2)       NOT NULL DEFAULT 'CR',
     idComptable     CHAR(4)       DEFAULT NULL,      -- renseigné à la validation
+    commentaire     VARCHAR(500)  DEFAULT NULL,      -- message du visiteur au service comptable
     PRIMARY KEY (idVisiteur, mois),
     CONSTRAINT fk_fiche_visiteur  FOREIGN KEY (idVisiteur)  REFERENCES utilisateur(id),
     CONSTRAINT fk_fiche_etat      FOREIGN KEY (idEtat)      REFERENCES etat(id),
     CONSTRAINT fk_fiche_comptable FOREIGN KEY (idComptable) REFERENCES utilisateur(id)
 ) ENGINE=InnoDB;
 
--- Quantité saisie pour chaque forfait d'une fiche (association porteuse CONTENIR)
+-- Quantité et montant dépensé pour chaque forfait d'une fiche (association porteuse CONTENIR)
 CREATE TABLE lignefraisforfait (
-    idVisiteur     CHAR(4) NOT NULL,
-    mois           CHAR(6) NOT NULL,
-    idFraisForfait CHAR(3) NOT NULL,
-    quantite       INT     NOT NULL DEFAULT 0,
+    idVisiteur     CHAR(4)       NOT NULL,
+    mois           CHAR(6)       NOT NULL,
+    idFraisForfait CHAR(3)       NOT NULL,
+    quantite       INT           NOT NULL DEFAULT 0,
+    montantDepense DECIMAL(10,2) DEFAULT NULL,           -- NULL quand le forfait ne le demande pas (km)
+    surplusAccepte BOOLEAN       NOT NULL DEFAULT FALSE, -- RG13 : décision du comptable sur le dépassement
     PRIMARY KEY (idVisiteur, mois, idFraisForfait),
     CONSTRAINT fk_lff_fiche   FOREIGN KEY (idVisiteur, mois) REFERENCES fichefrais(idVisiteur, mois),
     CONSTRAINT fk_lff_forfait FOREIGN KEY (idFraisForfait)   REFERENCES fraisforfait(id)
@@ -101,4 +115,20 @@ CREATE TABLE lignefraishorsforfait (
     refuse     BOOLEAN       NOT NULL DEFAULT FALSE, -- RG4 : refusé mais jamais supprimé
     PRIMARY KEY (id),
     CONSTRAINT fk_lhf_fiche FOREIGN KEY (idVisiteur, mois) REFERENCES fichefrais(idVisiteur, mois)
+) ENGINE=InnoDB;
+
+-- Justificatifs (tickets, factures) déposés par le visiteur pour un type de frais forfaitisé.
+-- Plusieurs justificatifs possibles par type. Seul le NOM du fichier est en base :
+-- le fichier est rangé dans web/stockage/justificatifs/, hors de public/.
+CREATE TABLE justificatif (
+    id             INT          NOT NULL AUTO_INCREMENT,
+    idVisiteur     CHAR(4)      NOT NULL,
+    mois           CHAR(6)      NOT NULL,
+    idFraisForfait CHAR(3)      NOT NULL,
+    fichier        VARCHAR(60)  NOT NULL,                -- nom choisi par le serveur
+    nomOrigine     VARCHAR(100) NOT NULL,                -- nom du fichier chez le visiteur (affichage)
+    dateDepot      DATE         NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_just_fiche   FOREIGN KEY (idVisiteur, mois) REFERENCES fichefrais(idVisiteur, mois),
+    CONSTRAINT fk_just_forfait FOREIGN KEY (idFraisForfait)   REFERENCES fraisforfait(id)
 ) ENGINE=InnoDB;

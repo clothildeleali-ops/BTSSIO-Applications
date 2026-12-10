@@ -17,11 +17,11 @@ INSERT INTO etat (id, libelle) VALUES
 ('VA', 'Validée et mise en paiement'),
 ('RB', 'Remboursée');
 
-INSERT INTO fraisforfait (id, libelle, montant) VALUES
-('ETP', 'Forfait étape', 110.00),
-('NUI', 'Nuitée hôtel', 80.00),
-('REP', 'Repas restaurant', 25.00),
-('KM',  'Frais kilométrique', 0.62);
+-- montant : plafond par unité (NUI, REP) ou barème (KM, montant calculé)
+INSERT INTO fraisforfait (id, libelle, montant, saisieMontant) VALUES
+('NUI', 'Nuitée hôtel', 80.00, TRUE),
+('REP', 'Repas restaurant', 25.00, TRUE),
+('KM',  'Frais kilométrique', 0.62, FALSE);
 
 INSERT INTO utilisateur (id, nom, prenom, login, mdp, adresse, cp, ville, dateEmbauche, role) VALUES
 ('a131', 'Villechalane', 'Louis', 'lvillachane', '$2y$10$ApM2rGtXjCratlWJR/EI7u1LUijW3VU/aRnauJAXQeXvrVhnYdgzu', '8 rue des Charmes', '46000', 'Cahors', '2005-12-21', 'visiteur'),
@@ -38,16 +38,22 @@ INSERT INTO utilisateur (id, nom, prenom, login, mdp, adresse, cp, ville, dateEm
 -- Quelques fiches pour Louis Villechalane (a131), comme sur les maquettes
 -- ---------------------------------------------------------------------
 INSERT INTO fichefrais (idVisiteur, mois, nbJustificatifs, montantValide, dateModif, idEtat, idComptable) VALUES
-('a131', '202609', 1, 2104.50, '2026-10-28', 'RB', 'k01'),
-('a131', '202610', 1, 1988.60, '2026-11-13', 'VA', 'k01'),
+('a131', '202609', 1, 772.50, '2026-10-28', 'RB', 'k01'),
+('a131', '202610', 1, 873.60, '2026-11-13', 'VA', 'k01'),
 ('a131', '202611', 0, NULL,    '2026-11-04', 'CR', NULL),
 ('a17',  '202611', 0, NULL,    '2026-11-02', 'CR', NULL);
 
-INSERT INTO lignefraisforfait (idVisiteur, mois, idFraisForfait, quantite) VALUES
-('a131', '202609', 'ETP', 12), ('a131', '202609', 'NUI', 3), ('a131', '202609', 'REP', 8),  ('a131', '202609', 'KM', 500),
-('a131', '202610', 'ETP', 10), ('a131', '202610', 'NUI', 4), ('a131', '202610', 'REP', 10), ('a131', '202610', 'KM', 410),
-('a131', '202611', 'ETP', 9),  ('a131', '202611', 'NUI', 3), ('a131', '202611', 'REP', 8),  ('a131', '202611', 'KM', 350),
-('a17',  '202611', 'ETP', 4),  ('a17',  '202611', 'NUI', 2), ('a17',  '202611', 'REP', 5),  ('a17',  '202611', 'KM', 220);
+-- montantDepense : ce que le visiteur a réellement payé (NULL pour les km).
+-- a131 novembre : 8 repas pour 231,40 € > plafond 8 × 25 = 200 € -> dépassement de 31,40 € (RG13)
+INSERT INTO lignefraisforfait (idVisiteur, mois, idFraisForfait, quantite, montantDepense, surplusAccepte) VALUES
+('a131', '202609', 'NUI', 3, 228.00, FALSE), ('a131', '202609', 'REP', 8,  200.00, FALSE), ('a131', '202609', 'KM', 500, NULL, FALSE),
+('a131', '202610', 'NUI', 4, 305.00, FALSE), ('a131', '202610', 'REP', 10, 250.00, FALSE), ('a131', '202610', 'KM', 410, NULL, FALSE),
+('a131', '202611', 'NUI', 3, 228.00, FALSE), ('a131', '202611', 'REP', 8,  231.40, FALSE), ('a131', '202611', 'KM', 350, NULL, FALSE),
+('a17',  '202611', 'NUI', 2, 160.00, FALSE), ('a17',  '202611', 'REP', 5,  118.00, FALSE), ('a17',  '202611', 'KM', 220, NULL, FALSE);
+
+-- Commentaire du visiteur pour le service comptable
+UPDATE fichefrais SET commentaire = 'Repas du 18/11 avec deux praticiens de l''hôpital de Cahors : addition plus élevée que d''habitude.'
+WHERE idVisiteur = 'a131' AND mois = '202611';
 
 INSERT INTO lignefraishorsforfait (idVisiteur, mois, libelle, date, montant, refuse) VALUES
 ('a131', '202609', 'Parking aéroport Toulouse',        '2026-09-14', 34.50, FALSE),

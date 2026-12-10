@@ -13,3 +13,7 @@ public/uploads/
 # Photos de profil envoyées par les utilisateurs (données personnelles) : jamais dans le dépôt
 stockage/photos/*
 !stockage/photos/.gitkeep
+
+# Justificatifs de frais envoyés par les visiteurs (données personnelles) : jamais dans le dépôt
+stockage/justificatifs/*
+!stockage/justificatifs/.gitkeep
